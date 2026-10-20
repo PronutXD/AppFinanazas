@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#1E1E22">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/lblTituloDialog"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Registro de Deuda"
+            android:textColor="#F2F2F7"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Nombre de la deuda -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:hint="Nombre o Entidad (ej. Banco / Prestamista)"
+            app:boxStrokeColor="#961919"
+            app:hintTextColor="#8E8E93">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etNombre"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#F2F2F7"
+                android:inputType="textCapSentences" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Tipo de Deuda -->
+        <Spinner
+            android:id="@+id/spTipoDeuda"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@drawable/bg_spinner_dark"
+            android:popupBackground="#2C2C2E"
+            android:paddingStart="12dp"
+            android:paddingEnd="36dp"
+            android:layout_marginBottom="12dp" />
+
+        <!-- Monto Total y Pago Mensual -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="false"
+            android:layout_marginBottom="12dp">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:hint="Monto Total"
+                app:boxStrokeColor="#961919"
+                app:hintTextColor="#8E8E93">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etMontoTotal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#F2F2F7"
+                    android:inputType="numberDecimal" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:hint="Cuota Mensual"
+                app:boxStrokeColor="#961919"
+                app:hintTextColor="#8E8E93">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etCuotaMensual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#F2F2F7"
+                    android:inputType="numberDecimal" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <!-- Plazo y Unidad de Tiempo -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="12dp">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:hint="Plazo (Número)"
+                app:boxStrokeColor="#961919"
+                app:hintTextColor="#8E8E93">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etTiempoPlazo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#F2F2F7"
+                    android:inputType="number" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <Spinner
+                android:id="@+id/spUnidadTiempo"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_spinner_dark"
+                android:popupBackground="#2C2C2E"
+                android:paddingStart="12dp"
+                android:paddingEnd="36dp" />
+        </LinearLayout>
+
+        <!-- Switch para Intereses con comportamiento dinámico corregido -->
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/swAplicaInteres"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="¿Aplica Tasa de Interés?"
+            android:textColor="#F2F2F7"
+            android:checked="true"
+            app:useMaterialThemeColors="true"
+            android:layout_marginBottom="8dp"/>
+
+        <!-- Tasa de Interés -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutInteres"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:hint="Tasa de Interés Anual (%)"
+            app:boxStrokeColor="#961919"
+            app:hintTextColor="#8E8E93">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etTasaInteres"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#F2F2F7"
+                android:inputType="numberDecimal" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Descripción / Notas -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
+            android:hint="Notas / Detalle adicional"
+            app:boxStrokeColor="#961919"
+            app:hintTextColor="#8E8E93">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etDescripcion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#F2F2F7"
+                android:inputType="textMultiLine"
+                android:maxLines="3" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Botones de Acción -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancelar"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Cancelar"
+                android:textColor="#8E8E93" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGuardar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="Guardar"
+                app:backgroundTint="#961919"
+                android:textColor="#F2F2F7" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="Red">#A92020</color>
+    <color name="Blue">#15719E</color>
+    <color name="Green">#1DAB25</color>
+
+
+    <!-- Colores para el Switch -->
+    <color name="red_primary">#961919</color>
+    <color name="red_track_translucent">#55961919</color>
+    <color name="switch_thumb_disabled">#8E8E93</color>
+    <color name="switch_track_disabled">#3A3A3C</color>
+</resources>
