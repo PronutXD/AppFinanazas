@@ -1,0 +1,182 @@
+package com.example.frgmentsbottomnav.util;
+
+import com.example.frgmentsbottomnav.Modelo.Deuda;
+
+import java.util.Calendar;
+import java.util.Locale;
+
+/**
+ * Única fuente de verdad para los cálculos de deudas.
+ * Java puro (sin clases de Android) para poder probarlo con pruebas unitarias.
+ *
+ * NOTA: mientras la app no registre pagos reales, se asume que el usuario pagó
+ * una cuota por cada mes completo transcurrido desde que creó la deuda.
+ * Cuando exista el historial de pagos, solo cambia de dónde sale "cuotasPagadas".
+ */
+public final class CalculoDeuda {
+
+    // Residuo por redondeo de la cuota (ej. 633.33 x 6 = 3799.98): menos de 1 unidad se da por saldado.
+    private static final double TOLERANCIA_REDONDEO = 1.0;
+
+    private CalculoDeuda() {}
+
+    // ------------------------------------------------------------------
+    // Lectura de montos
+    // ------------------------------------------------------------------
+
+    /**
+     * Convierte el texto de un monto a número. Acepta "450.37", "450,37",
+     * "15,000.37" y "4.000,00": el último separador que aparezca es el decimal.
+     * Un texto vacío o inválido devuelve 0.
+     */
+    public static double parsearMonto(String texto) {
+        if (texto == null) return 0.0;
+        String s = texto.trim().replace(" ", "");
+        if (s.isEmpty()) return 0.0;
+
+        int ultimoPunto = s.lastIndexOf('.');
+        int ultimaComa = s.lastIndexOf(',');
+
+        if (ultimoPunto >= 0 && ultimaComa >= 0) {
+            // Los dos separadores: el que va más a la derecha es el decimal.
+            if (ultimaComa > ultimoPunto) {
+                s = s.replace(".", "").replace(',', '.');
+            } else {
+                s = s.replace(",", "");
+            }
+        } else if (ultimaComa >= 0) {
+            // Solo comas: una sola es decimal; varias son miles.
+            s = (s.indexOf(',') == ultimaComa) ? s.replace(',', '.') : s.replace(",", "");
+        } else if (ultimoPunto >= 0 && s.indexOf('.') != ultimoPunto) {
+            // Varios puntos y ninguna coma: son miles ("1.000.000").
+            s = s.replace(".", "");
+        }
+
+        try {
+            double valor = Double.parseDouble(s);
+            if (Double.isNaN(valor) || Double.isInfinite(valor) || valor < 0) return 0.0;
+            return valor;
+        } catch (NumberFormatException e) {
+            return 0.0;
+        }
+    }
+
+    /** Texto limpio para guardar: siempre con punto decimal y 2 decimales ("450.37"). */
+    public static String normalizarMonto(String texto) {
+        return String.format(Locale.US, "%.2f", parsearMonto(texto));
+    }
+
+    // ------------------------------------------------------------------
+    // Plazo y cuotas
+    // ------------------------------------------------------------------
+
+    /** Plazo expresado en meses (los días se toman como meses de 30 días). */
+    public static double plazoEnMeses(int plazo, String unidad) {
+        if (plazo <= 0) return 0.0;
+        String u = unidad == null ? "meses" : unidad.toLowerCase(Locale.ROOT).trim();
+        if (u.startsWith("d")) return plazo / 30.0;
+        if (u.startsWith("a")) return plazo * 12.0;
+        return plazo;
+    }
+
+    /** Número de cuotas del plan: mínimo 1 (una deuda a pocos días es un solo pago). */
+    public static int totalCuotas(int plazo, String unidad) {
+        double meses = plazoEnMeses(plazo, unidad);
+        if (meses <= 0) return 0; // sin plazo definido
+        return Math.max(1, (int) Math.ceil(meses - 1e-9));
+    }
+
+    /** Meses completos entre dos fechas. El día de pago es el mismo día del mes en que se creó. */
+    public static int mesesCompletos(long inicioMillis, long ahoraMillis) {
+        if (inicioMillis <= 0 || ahoraMillis <= inicioMillis) return 0;
+
+        Calendar ini = Calendar.getInstance();
+        ini.setTimeInMillis(inicioMillis);
+        Calendar hoy = Calendar.getInstance();
+        hoy.setTimeInMillis(ahoraMillis);
+
+        int meses = (hoy.get(Calendar.YEAR) - ini.get(Calendar.YEAR)) * 12
+                + hoy.get(Calendar.MONTH) - ini.get(Calendar.MONTH);
+
+        int diaIni = ini.get(Calendar.DAY_OF_MONTH);
+        int diaHoy = hoy.get(Calendar.DAY_OF_MONTH);
+        boolean esUltimoDiaDelMes = diaHoy == hoy.getActualMaximum(Calendar.DAY_OF_MONTH);
+
+        // Si hoy es 28 de feb y la deuda se creó el 31 de ene, ya cumplió el mes.
+        if (diaHoy < diaIni && !esUltimoDiaDelMes) meses--;
+
+        return Math.max(meses, 0);
+    }
+
+    // ------------------------------------------------------------------
+    // Saldo
+    // ------------------------------------------------------------------
+
+    /**
+     * Saldo pendiente tras pagar {@code cuotasPagadas} cuotas.
+     * Con interés usa la tasa anual dividida entre 12 (interés mensual sobre saldo).
+     */
+    public static double saldoDespuesDe(double montoTotal, double cuota, int cuotasPagadas,
+                                        boolean tieneInteres, double tasaAnualPorcentaje) {
+        if (montoTotal <= 0) return 0.0;
+        if (cuota <= 0 || cuotasPagadas <= 0) return montoTotal;
+
+        double saldo;
+        if (tieneInteres && tasaAnualPorcentaje > 0) {
+            double r = tasaAnualPorcentaje / 100.0 / 12.0;
+            double factor = Math.pow(1.0 + r, cuotasPagadas);
+            saldo = montoTotal * factor - cuota * ((factor - 1.0) / r);
+        } else {
+            saldo = montoTotal - cuota * cuotasPagadas;
+        }
+        return saldo < TOLERANCIA_REDONDEO ? 0.0 : saldo;
+    }
+
+    public static int cuotasPagadasEstimadas(Deuda d, long ahoraMillis) {
+        int total = totalCuotas(d.getTiempoPlazo(), d.getUnidadTiempo());
+
+        // Deuda a pocos días: es un solo pago que vence al cumplirse el plazo.
+        if (total == 1 && plazoEnMeses(d.getTiempoPlazo(), d.getUnidadTiempo()) <= 1.0
+                && d.getFechaCreacionMillis() > 0) {
+            double plazoDias = plazoEnMeses(d.getTiempoPlazo(), d.getUnidadTiempo()) * 30.0;
+            double diasTranscurridos = (ahoraMillis - d.getFechaCreacionMillis()) / 86_400_000.0;
+            return diasTranscurridos >= plazoDias ? 1 : 0;
+        }
+
+        int pagadas = mesesCompletos(d.getFechaCreacionMillis(), ahoraMillis);
+        if (total > 0 && pagadas > total) pagadas = total;
+        return pagadas;
+    }
+
+    public static double saldoRestante(Deuda d) {
+        return saldoRestante(d, System.currentTimeMillis());
+    }
+
+    public static double saldoRestante(Deuda d, long ahoraMillis) {
+        return saldoDespuesDe(
+                parsearMonto(d.getMontoTotal()),
+                parsearMonto(d.getCuotaMensual()),
+                cuotasPagadasEstimadas(d, ahoraMillis),
+                d.isTieneInteres(),
+                d.getTasaInteresAnual());
+    }
+
+    /**
+     * Lo que esta deuda resta del presupuesto este mes: la cuota, pero nunca más
+     * que lo que falta por pagar, y 0 si la deuda ya está saldada.
+     */
+    public static double cuotaVigente(Deuda d) {
+        return cuotaVigente(d, System.currentTimeMillis());
+    }
+
+    public static double cuotaVigente(Deuda d, long ahoraMillis) {
+        double cuota = parsearMonto(d.getCuotaMensual());
+        double saldo = saldoRestante(d, ahoraMillis);
+        if (saldo <= 0) return 0.0;
+        return Math.min(cuota, saldo);
+    }
+
+    public static boolean estaSaldada(Deuda d, long ahoraMillis) {
+        return parsearMonto(d.getMontoTotal()) > 0 && saldoRestante(d, ahoraMillis) <= 0;
+    }
+}

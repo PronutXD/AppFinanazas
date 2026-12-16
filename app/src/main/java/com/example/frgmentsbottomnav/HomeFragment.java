@@ -16,6 +16,7 @@ import android.widget.TextView;
 import com.example.frgmentsbottomnav.Modelo.Compromiso;
 import com.example.frgmentsbottomnav.Modelo.Deuda;
 import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
+import com.example.frgmentsbottomnav.util.CalculoDeuda;
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
@@ -160,7 +161,7 @@ public class HomeFragment extends Fragment {
             if (cargadas != null) {
                 listaDeudas = cargadas;
                 for (Deuda d : listaDeudas) {
-                    sumaDeudas += parsearMontoADouble(d.getCuotaMensual());
+                    sumaDeudas += CalculoDeuda.cuotaVigente(d);
                 }
             }
         }
@@ -191,33 +192,13 @@ public class HomeFragment extends Fragment {
         String freqLower = frecuencia.toLowerCase().trim();
 
         if (freqLower.contains("semanal")) {
-            return monto * 4.0;
+            return monto * 52.0 / 12.0;
         } else if (freqLower.contains("quincenal")) {
-            return monto * 2.0;
+            return monto * 2.0; // quincenal = 24 pagos al año
         } else if (freqLower.contains("anual")) {
             return monto / 12.0;
         } else {
             return monto; // Mensual por defecto
-        }
-    }
-
-    private double parsearMontoADouble(String montoStr) {
-        if (montoStr == null || montoStr.trim().isEmpty()) return 0.0;
-        try {
-            String limpio = montoStr.trim();
-
-            // Si el formato usa coma como separador decimal (ej. "450,37"), la cambiamos por punto
-            if (limpio.contains(",") && !limpio.contains(".")) {
-                limpio = limpio.replace(",", ".");
-            }
-            // Si tiene formato mixto (ej. "15,000.37"), quitamos las comas de miles
-            else if (limpio.contains(",") && limpio.contains(".")) {
-                limpio = limpio.replace(",", "");
-            }
-
-            return Double.parseDouble(limpio);
-        } catch (Exception e) {
-            return 0.0;
         }
     }
 
@@ -315,7 +296,7 @@ public class HomeFragment extends Fragment {
             String nombre = d.getNombre() != null ? d.getNombre() : "Deuda";
             String tipoDeuda = d.getTipoDeuda() != null ? d.getTipoDeuda() : "Deuda";
 
-            double cuotaMonto = parsearMontoADouble(d.getCuotaMensual());
+            double cuotaMonto = CalculoDeuda.cuotaVigente(d);
 
             txtNombre.setText(nombre);
             txtDetalle.setText("Deuda " + tipoDeuda + " • " + d.getTiempoPlazo() + " " + d.getUnidadTiempo());

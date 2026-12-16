@@ -23,6 +23,7 @@ import android.widget.Toast;
 
 import com.example.frgmentsbottomnav.Modelo.Deuda;
 import com.example.frgmentsbottomnav.controller.DeudaAdapter;
+import com.example.frgmentsbottomnav.util.CalculoDeuda;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.switchmaterial.SwitchMaterial;
@@ -33,7 +34,6 @@ import com.google.gson.reflect.TypeToken;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
@@ -98,6 +98,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private void cargarDeudasGuardadas() {
+        listaDeudas = new ArrayList<>();
         if (getContext() == null) return;
         SharedPreferences sharedPreferences = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String json = sharedPreferences.getString(KEY_LISTA_DEUDAS, null);
@@ -105,14 +106,35 @@ public class SettingsFragment extends Fragment {
         if (json != null) {
             Gson gson = new Gson();
             Type type = new TypeToken<ArrayList<Deuda>>() {}.getType();
-            listaDeudas = gson.fromJson(json, type);
-        } else {
-            listaDeudas = new ArrayList<>();
-            // Datos iniciales adaptados a la nueva estructura del modelo
-            listaDeudas.add(new Deuda("Tarjeta de Crédito", "4.000,00", "Bancaria", true, 18.5, 12, "Meses", "380,00", "Pago mensual de tarjeta principal"));
-            listaDeudas.add(new Deuda("Préstamo Familiar", "3.800,00", "Personal", false, 0.0, 6, "Meses", "633,33", "Préstamo para reparación de vehículo"));
-            guardarDeudasEnStorage();
+            List<Deuda> cargadas = gson.fromJson(json, type);
+            if (cargadas != null) listaDeudas = cargadas;
+
+            // Versiones anteriores guardaban 2 deudas de ejemplo en el primer arranque.
+            // Se eliminan solo si siguen idénticas a como se sembraron.
+            if (eliminarDeudasDeEjemplo(listaDeudas)) {
+                guardarDeudasEnStorage();
+            }
         }
+    }
+
+    private boolean eliminarDeudasDeEjemplo(List<Deuda> lista) {
+        boolean huboCambios = false;
+        for (int i = lista.size() - 1; i >= 0; i--) {
+            Deuda d = lista.get(i);
+            boolean esTarjetaEjemplo = "Tarjeta de Crédito".equals(d.getNombre())
+                    && "4.000,00".equals(d.getMontoTotal())
+                    && "380,00".equals(d.getCuotaMensual())
+                    && "Pago mensual de tarjeta principal".equals(d.getDescripcion());
+            boolean esPrestamoEjemplo = "Préstamo Familiar".equals(d.getNombre())
+                    && "3.800,00".equals(d.getMontoTotal())
+                    && "633,33".equals(d.getCuotaMensual())
+                    && "Préstamo para reparación de vehículo".equals(d.getDescripcion());
+            if (esTarjetaEjemplo || esPrestamoEjemplo) {
+                lista.remove(i);
+                huboCambios = true;
+            }
+        }
+        return huboCambios;
     }
 
     private void guardarDeudasEnStorage() {
@@ -124,64 +146,6 @@ public class SettingsFragment extends Fragment {
         String json = gson.toJson(listaDeudas);
         editor.putString(KEY_LISTA_DEUDAS, json);
         editor.apply();
-    }
-
-    /**
-     * Calcula dinámicamente el saldo pendiente amortizado
-     * en función de la fecha de creación y de la cuota pagada.
-     */
-    public double calcularMontoRestante(Deuda d) {
-        double montoOriginal = parsearMontoADouble(d.getMontoTotal());
-        double cuota = parsearMontoADouble(d.getCuotaMensual());
-
-        if (cuota <= 0 || montoOriginal <= 0) return montoOriginal;
-
-        long fechaInicio = d.getFechaCreacionMillis();
-        if (fechaInicio <= 0) {
-            fechaInicio = System.currentTimeMillis();
-            d.setFechaCreacionMillis(fechaInicio);
-        }
-
-        long hoy = System.currentTimeMillis();
-        long diferenciaMillis = hoy - fechaInicio;
-        if (diferenciaMillis <= 0) return montoOriginal;
-
-        int periodosTranscurridos = 0;
-        String unidad = d.getUnidadTiempo() != null ? d.getUnidadTiempo().toLowerCase().trim() : "meses";
-
-        if (unidad.contains("día") || unidad.contains("dia")) {
-            periodosTranscurridos = (int) (diferenciaMillis / (1000L * 60 * 60 * 24));
-        } else if (unidad.contains("año") || unidad.contains("ano")) {
-            periodosTranscurridos = (int) (diferenciaMillis / (1000L * 60 * 60 * 24 * 365));
-        } else {
-            Calendar inicioCal = Calendar.getInstance();
-            inicioCal.setTimeInMillis(fechaInicio);
-            Calendar hoyCal = Calendar.getInstance();
-            hoyCal.setTimeInMillis(hoy);
-
-            int diffYear = hoyCal.get(Calendar.YEAR) - inicioCal.get(Calendar.YEAR);
-            periodosTranscurridos = diffYear * 12 + hoyCal.get(Calendar.MONTH) - inicioCal.get(Calendar.MONTH);
-            if (periodosTranscurridos < 0) periodosTranscurridos = 0;
-        }
-
-        if (d.getTiempoPlazo() > 0 && periodosTranscurridos > d.getTiempoPlazo()) {
-            periodosTranscurridos = d.getTiempoPlazo();
-        }
-
-        double totalPagado = periodosTranscurridos * cuota;
-        double restante = montoOriginal - totalPagado;
-
-        return Math.max(restante, 0.0);
-    }
-
-    private double parsearMontoADouble(String montoStr) {
-        if (montoStr == null || montoStr.trim().isEmpty()) return 0.0;
-        try {
-            String limpio = montoStr.replace(".", "").replace(",", ".").trim();
-            return Double.parseDouble(limpio);
-        } catch (Exception e) {
-            return 0.0;
-        }
     }
 
     // Diálogo unificado para Crear (posicion == -1) o Editar (posicion >= 0)
@@ -285,41 +249,56 @@ public class SettingsFragment extends Fragment {
                 String unidadSel = spUnidad != null ? spUnidad.getSelectedItem().toString() : "Meses";
                 boolean tieneInteres = swInteres != null && swInteres.isChecked();
 
-                if (!nombre.isEmpty() && !monto.isEmpty() && !plazoStr.isEmpty()) {
-                    int plazo = Integer.parseInt(plazoStr);
-                    double tasa = (tieneInteres && !tasaStr.isEmpty()) ? Double.parseDouble(tasaStr) : 0.0;
-
-                    if (esEdicion) {
-                        Deuda d = listaDeudas.get(posicion);
-                        d.setNombre(nombre);
-                        d.setMontoTotal(monto);
-                        d.setTipoDeuda(tipoSel);
-                        d.setTieneInteres(tieneInteres);
-                        d.setTasaInteresAnual(tasa);
-                        d.setTiempoPlazo(plazo);
-                        d.setUnidadTiempo(unidadSel);
-                        d.setCuotaMensual(cuota);
-                        d.setDescripcion(desc);
-
-                        if (adaptador != null) adaptador.notifyItemChanged(posicion);
-                        Toast.makeText(getContext(), "Deuda actualizada", Toast.LENGTH_SHORT).show();
-                    } else {
-                        Deuda nuevaDeuda = new Deuda(nombre, monto, tipoSel, tieneInteres, tasa, plazo, unidadSel, cuota, desc);
-                        nuevaDeuda.setFechaCreacionMillis(System.currentTimeMillis());
-                        listaDeudas.add(0, nuevaDeuda);
-
-                        if (adaptador != null) {
-                            adaptador.notifyItemInserted(0);
-                            rvDeudas.scrollToPosition(0);
-                        }
-                        Toast.makeText(getContext(), "Deuda registrada", Toast.LENGTH_SHORT).show();
-                    }
-
-                    guardarDeudasEnStorage();
-                    dialog.dismiss();
-                } else {
-                    Toast.makeText(getContext(), "Completa los campos obligatorios", Toast.LENGTH_SHORT).show();
+                double montoNum = CalculoDeuda.parsearMonto(monto);
+                double cuotaNum = CalculoDeuda.parsearMonto(cuota);
+                int plazo;
+                try {
+                    plazo = Integer.parseInt(plazoStr);
+                } catch (NumberFormatException e) {
+                    plazo = 0;
                 }
+
+                if (nombre.isEmpty() || montoNum <= 0 || cuotaNum <= 0 || plazo <= 0) {
+                    Toast.makeText(getContext(), "Completa nombre, monto, cuota y plazo (mayores a 0)", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (cuotaNum > montoNum) {
+                    Toast.makeText(getContext(), "La cuota no puede ser mayor al monto de la deuda", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                monto = CalculoDeuda.normalizarMonto(monto);
+                cuota = CalculoDeuda.normalizarMonto(cuota);
+                double tasa = tieneInteres ? CalculoDeuda.parsearMonto(tasaStr) : 0.0;
+
+                if (esEdicion) {
+                    Deuda d = listaDeudas.get(posicion);
+                    d.setNombre(nombre);
+                    d.setMontoTotal(monto);
+                    d.setTipoDeuda(tipoSel);
+                    d.setTieneInteres(tieneInteres);
+                    d.setTasaInteresAnual(tasa);
+                    d.setTiempoPlazo(plazo);
+                    d.setUnidadTiempo(unidadSel);
+                    d.setCuotaMensual(cuota);
+                    d.setDescripcion(desc);
+
+                    if (adaptador != null) adaptador.notifyItemChanged(posicion);
+                    Toast.makeText(getContext(), "Deuda actualizada", Toast.LENGTH_SHORT).show();
+                } else {
+                    Deuda nuevaDeuda = new Deuda(nombre, monto, tipoSel, tieneInteres, tasa, plazo, unidadSel, cuota, desc);
+                    nuevaDeuda.setFechaCreacionMillis(System.currentTimeMillis());
+                    listaDeudas.add(0, nuevaDeuda);
+
+                    if (adaptador != null) {
+                        adaptador.notifyItemInserted(0);
+                        rvDeudas.scrollToPosition(0);
+                    }
+                    Toast.makeText(getContext(), "Deuda registrada", Toast.LENGTH_SHORT).show();
+                }
+
+                guardarDeudasEnStorage();
+                dialog.dismiss();
             });
         }
 
@@ -355,7 +334,7 @@ public class SettingsFragment extends Fragment {
         ImageButton btnCerrar = dialogView.findViewById(R.id.btnCerrarIcon);
 
         // Asignación de datos calculando el saldo restante actual
-        double montoRestante = calcularMontoRestante(deuda);
+        double montoRestante = CalculoDeuda.saldoRestante(deuda);
 
         if (tvTipoBadge != null) tvTipoBadge.setText(deuda.getTipoDeuda().toUpperCase());
         if (tvNombre != null) tvNombre.setText(deuda.getNombre());
@@ -364,8 +343,9 @@ public class SettingsFragment extends Fragment {
         }
 
         if (tvCuota != null) {
-            String cuotaVal = (deuda.getCuotaMensual() != null && !deuda.getCuotaMensual().isEmpty())
-                    ? "$" + deuda.getCuotaMensual() + " /mes"
+            double cuotaPactada = CalculoDeuda.parsearMonto(deuda.getCuotaMensual());
+            String cuotaVal = cuotaPactada > 0
+                    ? String.format(Locale.US, "$%,.2f /mes", cuotaPactada)
                     : "N/A";
             tvCuota.setText(cuotaVal);
         }

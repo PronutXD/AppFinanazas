@@ -10,8 +10,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.frgmentsbottomnav.Modelo.Deuda;
 import com.example.frgmentsbottomnav.R;
+import com.example.frgmentsbottomnav.util.CalculoDeuda;
 
-import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
@@ -47,7 +47,7 @@ public class DeudaAdapter extends RecyclerView.Adapter<DeudaAdapter.DeudaViewHol
         holder.txtNombre.setText(deuda.getNombre());
 
         // Calculamos el monto restante actual en lugar de mostrar el monto total estático
-        double montoRestante = calcularMontoRestante(deuda);
+        double montoRestante = CalculoDeuda.saldoRestante(deuda);
         holder.txtMonto.setText(String.format(Locale.US, "- $%,.2f", montoRestante));
 
         if (deuda.getNombre() != null && !deuda.getNombre().isEmpty()) {
@@ -78,64 +78,6 @@ public class DeudaAdapter extends RecyclerView.Adapter<DeudaAdapter.DeudaViewHol
     @Override
     public int getItemCount() {
         return listaDeudas != null ? listaDeudas.size() : 0;
-    }
-
-    /**
-     * Calcula dinámicamente el monto restante descontando las cuotas
-     * transcurridas desde la fecha de creación de la deuda.
-     */
-    private double calcularMontoRestante(Deuda d) {
-        double montoOriginal = parsearMontoADouble(d.getMontoTotal());
-        double cuota = parsearMontoADouble(d.getCuotaMensual());
-
-        if (cuota <= 0 || montoOriginal <= 0) return montoOriginal;
-
-        long fechaInicio = d.getFechaCreacionMillis();
-        if (fechaInicio <= 0) {
-            fechaInicio = System.currentTimeMillis();
-            d.setFechaCreacionMillis(fechaInicio);
-        }
-
-        long hoy = System.currentTimeMillis();
-        long diferenciaMillis = hoy - fechaInicio;
-        if (diferenciaMillis <= 0) return montoOriginal;
-
-        int periodosTranscurridos = 0;
-        String unidad = d.getUnidadTiempo() != null ? d.getUnidadTiempo().toLowerCase().trim() : "meses";
-
-        if (unidad.contains("día") || unidad.contains("dia")) {
-            periodosTranscurridos = (int) (diferenciaMillis / (1000L * 60 * 60 * 24));
-        } else if (unidad.contains("año") || unidad.contains("ano")) {
-            periodosTranscurridos = (int) (diferenciaMillis / (1000L * 60 * 60 * 24 * 365));
-        } else {
-            Calendar inicioCal = Calendar.getInstance();
-            inicioCal.setTimeInMillis(fechaInicio);
-            Calendar hoyCal = Calendar.getInstance();
-            hoyCal.setTimeInMillis(hoy);
-
-            int diffYear = hoyCal.get(Calendar.YEAR) - inicioCal.get(Calendar.YEAR);
-            periodosTranscurridos = diffYear * 12 + hoyCal.get(Calendar.MONTH) - inicioCal.get(Calendar.MONTH);
-            if (periodosTranscurridos < 0) periodosTranscurridos = 0;
-        }
-
-        if (d.getTiempoPlazo() > 0 && periodosTranscurridos > d.getTiempoPlazo()) {
-            periodosTranscurridos = d.getTiempoPlazo();
-        }
-
-        double totalPagado = periodosTranscurridos * cuota;
-        double restante = montoOriginal - totalPagado;
-
-        return Math.max(restante, 0.0);
-    }
-
-    private double parsearMontoADouble(String montoStr) {
-        if (montoStr == null || montoStr.trim().isEmpty()) return 0.0;
-        try {
-            String limpio = montoStr.replace(".", "").replace(",", ".").trim();
-            return Double.parseDouble(limpio);
-        } catch (Exception e) {
-            return 0.0;
-        }
     }
 
     public static class DeudaViewHolder extends RecyclerView.ViewHolder {
