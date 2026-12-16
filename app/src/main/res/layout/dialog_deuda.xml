@@ -50,6 +50,18 @@
             android:paddingEnd="36dp"
             android:layout_marginBottom="12dp" />
 
+        <!-- Modo de pago: solo visible para deudas personales -->
+        <Spinner
+            android:id="@+id/spModoPago"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@drawable/bg_spinner_dark"
+            android:popupBackground="#2C2C2E"
+            android:paddingStart="12dp"
+            android:paddingEnd="36dp"
+            android:visibility="gone"
+            android:layout_marginBottom="12dp" />
+
         <!-- Monto Total y Pago Mensual -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -77,6 +89,7 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutCuota"
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

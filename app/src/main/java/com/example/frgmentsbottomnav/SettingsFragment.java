@@ -34,6 +34,8 @@ import com.google.gson.reflect.TypeToken;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -164,6 +166,8 @@ public class SettingsFragment extends Fragment {
         TextView lblTitulo = dialogView.findViewById(R.id.lblTituloDialog);
         TextInputEditText etNombre = dialogView.findViewById(R.id.etNombre);
         Spinner spTipo = dialogView.findViewById(R.id.spTipoDeuda);
+        Spinner spModoPago = dialogView.findViewById(R.id.spModoPago);
+        TextInputLayout layoutCuota = dialogView.findViewById(R.id.layoutCuota);
         TextInputEditText etMontoTotal = dialogView.findViewById(R.id.etMontoTotal);
         TextInputEditText etCuotaMensual = dialogView.findViewById(R.id.etCuotaMensual);
         TextInputEditText etTiempoPlazo = dialogView.findViewById(R.id.etTiempoPlazo);
@@ -183,6 +187,32 @@ public class SettingsFragment extends Fragment {
         String[] unidades = {"Días", "Meses", "Años"};
         ArrayAdapter<String> adapterUnidades = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, unidades);
         if (spUnidad != null) spUnidad.setAdapter(adapterUnidades);
+
+        // Modo de pago (solo se ofrece en deudas personales; las bancarias siempre son en cuotas)
+        String[] modos = {"Pago único al vencer", "En cuotas"};
+        ArrayAdapter<String> adapterModos = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, modos);
+        if (spModoPago != null) spModoPago.setAdapter(adapterModos);
+
+        Runnable actualizarCamposSegunModo = () -> {
+            boolean esPersonal = spTipo != null && spTipo.getSelectedItemPosition() == 1;
+            boolean pagoUnico = esPersonal && spModoPago != null && spModoPago.getSelectedItemPosition() == 0;
+            if (spModoPago != null) spModoPago.setVisibility(esPersonal ? View.VISIBLE : View.GONE);
+            if (layoutCuota != null) layoutCuota.setVisibility(pagoUnico ? View.GONE : View.VISIBLE);
+            // El interés solo aplica cuando se paga en cuotas
+            if (swInteres != null) swInteres.setVisibility(pagoUnico ? View.GONE : View.VISIBLE);
+            if (layoutInteres != null) {
+                layoutInteres.setVisibility(!pagoUnico && swInteres != null && swInteres.isChecked() ? View.VISIBLE : View.GONE);
+            }
+        };
+        if (spModoPago != null) {
+            spModoPago.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    actualizarCamposSegunModo.run();
+                }
+                @Override public void onNothingSelected(AdapterView<?> parent) {}
+            });
+        }
 
         // Manejo de la lógica condicional para Intereses y Tipos de Deuda
         if (swInteres != null && layoutInteres != null) {
@@ -205,6 +235,7 @@ public class SettingsFragment extends Fragment {
                             swInteres.setEnabled(true);
                         }
                     }
+                    actualizarCamposSegunModo.run();
                 }
                 @Override public void onNothingSelected(AdapterView<?> parent) {}
             });
@@ -223,6 +254,7 @@ public class SettingsFragment extends Fragment {
             if (etDescripcion != null) etDescripcion.setText(d.getDescripcion());
 
             if (spTipo != null) spTipo.setSelection(d.getTipoDeuda().equalsIgnoreCase("Personal") ? 1 : 0);
+            if (spModoPago != null) spModoPago.setSelection(d.esPagoUnico() ? 0 : 1);
 
             int unidadPos = 1; // Por defecto "Meses"
             if (d.getUnidadTiempo().equalsIgnoreCase("Días")) unidadPos = 0;
@@ -232,6 +264,7 @@ public class SettingsFragment extends Fragment {
             if (swInteres != null) swInteres.setChecked(d.isTieneInteres());
         } else {
             if (lblTitulo != null) lblTitulo.setText("Nueva Deuda");
+            if (spModoPago != null) spModoPago.setSelection(0); // personal: pago único por defecto
         }
 
         if (btnCancelar != null) btnCancelar.setOnClickListener(v -> dialog.dismiss());
@@ -258,17 +291,25 @@ public class SettingsFragment extends Fragment {
                     plazo = 0;
                 }
 
-                if (nombre.isEmpty() || montoNum <= 0 || cuotaNum <= 0 || plazo <= 0) {
-                    Toast.makeText(getContext(), "Completa nombre, monto, cuota y plazo (mayores a 0)", Toast.LENGTH_SHORT).show();
+                boolean pagoUnico = "Personal".equals(tipoSel)
+                        && spModoPago != null && spModoPago.getSelectedItemPosition() == 0;
+
+                if (nombre.isEmpty() || montoNum <= 0 || plazo <= 0 || (!pagoUnico && cuotaNum <= 0)) {
+                    Toast.makeText(getContext(), pagoUnico
+                            ? "Completa nombre, monto y plazo (mayores a 0)"
+                            : "Completa nombre, monto, cuota y plazo (mayores a 0)", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                if (cuotaNum > montoNum) {
+                if (!pagoUnico && cuotaNum > montoNum) {
                     Toast.makeText(getContext(), "La cuota no puede ser mayor al monto de la deuda", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
                 monto = CalculoDeuda.normalizarMonto(monto);
-                cuota = CalculoDeuda.normalizarMonto(cuota);
+                // En pago único la "cuota" es el monto completo
+                cuota = pagoUnico ? monto : CalculoDeuda.normalizarMonto(cuota);
+                String modoPago = pagoUnico ? Deuda.MODO_UNICO : Deuda.MODO_CUOTAS;
+                if (pagoUnico) tieneInteres = false;
                 double tasa = tieneInteres ? CalculoDeuda.parsearMonto(tasaStr) : 0.0;
 
                 if (esEdicion) {
@@ -282,11 +323,13 @@ public class SettingsFragment extends Fragment {
                     d.setUnidadTiempo(unidadSel);
                     d.setCuotaMensual(cuota);
                     d.setDescripcion(desc);
+                    d.setModoPago(modoPago);
 
                     if (adaptador != null) adaptador.notifyItemChanged(posicion);
                     Toast.makeText(getContext(), "Deuda actualizada", Toast.LENGTH_SHORT).show();
                 } else {
                     Deuda nuevaDeuda = new Deuda(nombre, monto, tipoSel, tieneInteres, tasa, plazo, unidadSel, cuota, desc);
+                    nuevaDeuda.setModoPago(modoPago);
                     nuevaDeuda.setFechaCreacionMillis(System.currentTimeMillis());
                     listaDeudas.add(0, nuevaDeuda);
 
@@ -344,14 +387,26 @@ public class SettingsFragment extends Fragment {
 
         if (tvCuota != null) {
             double cuotaPactada = CalculoDeuda.parsearMonto(deuda.getCuotaMensual());
-            String cuotaVal = cuotaPactada > 0
-                    ? String.format(Locale.US, "$%,.2f /mes", cuotaPactada)
-                    : "N/A";
+            String cuotaVal;
+            if (deuda.esPagoUnico()) {
+                cuotaVal = String.format(Locale.US, "Pago único de $%,.2f", CalculoDeuda.parsearMonto(deuda.getMontoTotal()));
+            } else {
+                cuotaVal = cuotaPactada > 0
+                        ? String.format(Locale.US, "$%,.2f /mes", cuotaPactada)
+                        : "N/A";
+            }
             tvCuota.setText(cuotaVal);
         }
 
         if (tvPlazo != null) {
-            tvPlazo.setText(deuda.getTiempoPlazo() + " " + deuda.getUnidadTiempo());
+            String plazoTxt = deuda.getTiempoPlazo() + " " + deuda.getUnidadTiempo();
+            if (deuda.esPagoUnico()) {
+                long venc = CalculoDeuda.fechaVencimiento(deuda);
+                if (venc != Long.MAX_VALUE) {
+                    plazoTxt += " • vence " + new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date(venc));
+                }
+            }
+            tvPlazo.setText(plazoTxt);
         }
 
         if (tvTasa != null) {

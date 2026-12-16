@@ -193,4 +193,66 @@ public class CalculoDeudaTest {
         Deuda sinFecha = deuda("500", "100", 6, "Meses", false, 0, 0);
         assertEquals(500.0, CalculoDeuda.saldoRestante(sinFecha, fecha(2026, 12, 1)), DELTA);
     }
+
+    // ---------------- pago único ----------------
+
+    private static Deuda unico(String monto, int plazo, String unidad, long creada) {
+        Deuda d = deuda(monto, monto, plazo, unidad, false, 0, creada);
+        d.setModoPago(Deuda.MODO_UNICO);
+        return d;
+    }
+
+    @Test
+    public void pagoUnico_6Meses_descuentaEnLaMismaFechaDentroDe6Meses() {
+        Deuda d = unico("500", 6, "Meses", fecha(2026, 12, 15));
+        assertEquals(fecha(2027, 6, 15), CalculoDeuda.fechaVencimiento(d));
+        // Antes del vencimiento no resta nada, pero el saldo sigue completo
+        assertEquals(0.0, CalculoDeuda.cuotaVigente(d, fecha(2026, 12, 15)), DELTA);
+        assertEquals(0.0, CalculoDeuda.cuotaVigente(d, fecha(2027, 6, 14)), DELTA);
+        assertEquals(500.0, CalculoDeuda.saldoRestante(d, fecha(2027, 6, 14)), DELTA);
+        // El día del vencimiento resta el monto completo
+        assertEquals(500.0, CalculoDeuda.cuotaVigente(d, fecha(2027, 6, 15)), DELTA);
+        assertEquals(500.0, CalculoDeuda.saldoRestante(d, fecha(2027, 6, 15)), DELTA);
+    }
+
+    @Test
+    public void pagoUnico_14Dias_descuentaALos14Dias() {
+        Deuda d = unico("300", 14, "Días", fecha(2026, 12, 15));
+        assertEquals(fecha(2026, 12, 29), CalculoDeuda.fechaVencimiento(d));
+        assertEquals(0.0, CalculoDeuda.cuotaVigente(d, fecha(2026, 12, 28)), DELTA);
+        assertEquals(300.0, CalculoDeuda.cuotaVigente(d, fecha(2026, 12, 29)), DELTA);
+    }
+
+    @Test
+    public void pagoUnico_despuesDelMesDeVencimientoSeDaPorPagado() {
+        Deuda d = unico("300", 14, "Días", fecha(2026, 12, 15));
+        assertEquals(300.0, CalculoDeuda.cuotaVigente(d, fecha(2026, 12, 31)), DELTA);
+        assertEquals(0.0, CalculoDeuda.saldoRestante(d, fecha(2027, 1, 2)), DELTA);
+        assertEquals(0.0, CalculoDeuda.cuotaVigente(d, fecha(2027, 1, 2)), DELTA);
+    }
+
+    @Test
+    public void pagoUnico_1Anio_y_findeMes() {
+        assertEquals(fecha(2027, 12, 15),
+                CalculoDeuda.fechaVencimiento(unico("100", 1, "Años", fecha(2026, 12, 15))));
+        // 31 de enero + 1 mes = 28 de febrero
+        assertEquals(fecha(2027, 2, 28),
+                CalculoDeuda.fechaVencimiento(unico("100", 1, "Meses", fecha(2027, 1, 31))));
+    }
+
+    @Test
+    public void pagoUnico_noUsaLaCuotaNiElInteres() {
+        Deuda d = unico("500", 6, "Meses", fecha(2026, 12, 15));
+        d.setCuotaMensual("");          // da igual
+        d.setTieneInteres(true);
+        d.setTasaInteresAnual(50);
+        assertEquals(500.0, CalculoDeuda.saldoRestante(d, fecha(2027, 3, 1)), DELTA);
+    }
+
+    @Test
+    public void deudasViejasSinModoPago_siguenSiendoEnCuotas() {
+        Deuda d = deuda("3800", "633.33", 6, "Meses", false, 0, fecha(2026, 1, 1));
+        assertFalse(d.esPagoUnico());
+        assertEquals(Deuda.MODO_CUOTAS, d.getModoPago());
+    }
 }

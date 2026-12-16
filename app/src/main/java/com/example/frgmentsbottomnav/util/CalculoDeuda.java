@@ -10,7 +10,8 @@ import java.util.Locale;
  * Java puro (sin clases de Android) para poder probarlo con pruebas unitarias.
  *
  * NOTA: mientras la app no registre pagos reales, se asume que el usuario pagó
- * una cuota por cada mes completo transcurrido desde que creó la deuda.
+ * una cuota por cada mes completo transcurrido desde que creó la deuda, y que un
+ * pago único se pagó al terminar el mes en que vencía.
  * Cuando exista el historial de pagos, solo cambia de dónde sale "cuotasPagadas".
  */
 public final class CalculoDeuda {
@@ -109,6 +110,41 @@ public final class CalculoDeuda {
     }
 
     // ------------------------------------------------------------------
+    // Vencimiento (pago único)
+    // ------------------------------------------------------------------
+
+    /** Fecha de creación + plazo (días, meses o años). Sin fecha de creación: nunca vence. */
+    public static long fechaVencimiento(Deuda d) {
+        if (d.getFechaCreacionMillis() <= 0 || d.getTiempoPlazo() <= 0) return Long.MAX_VALUE;
+
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(d.getFechaCreacionMillis());
+
+        String u = d.getUnidadTiempo() == null ? "meses" : d.getUnidadTiempo().toLowerCase(Locale.ROOT).trim();
+        if (u.startsWith("d")) {
+            c.add(Calendar.DAY_OF_YEAR, d.getTiempoPlazo());
+        } else if (u.startsWith("a")) {
+            c.add(Calendar.YEAR, d.getTiempoPlazo());
+        } else {
+            c.add(Calendar.MONTH, d.getTiempoPlazo()); // 31 ene + 1 mes = 28 feb
+        }
+        return c.getTimeInMillis();
+    }
+
+    private static long finDelMesDeVencimiento(Deuda d) {
+        long venc = fechaVencimiento(d);
+        if (venc == Long.MAX_VALUE) return Long.MAX_VALUE;
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(venc);
+        c.set(Calendar.DAY_OF_MONTH, c.getActualMaximum(Calendar.DAY_OF_MONTH));
+        c.set(Calendar.HOUR_OF_DAY, 23);
+        c.set(Calendar.MINUTE, 59);
+        c.set(Calendar.SECOND, 59);
+        c.set(Calendar.MILLISECOND, 999);
+        return c.getTimeInMillis();
+    }
+
+    // ------------------------------------------------------------------
     // Saldo
     // ------------------------------------------------------------------
 
@@ -153,6 +189,11 @@ public final class CalculoDeuda {
     }
 
     public static double saldoRestante(Deuda d, long ahoraMillis) {
+        if (d.esPagoUnico()) {
+            double monto = parsearMonto(d.getMontoTotal());
+            // Hasta que el usuario pueda registrar el pago, se supone pagada al terminar el mes de vencimiento.
+            return ahoraMillis > finDelMesDeVencimiento(d) ? 0.0 : monto;
+        }
         return saldoDespuesDe(
                 parsearMonto(d.getMontoTotal()),
                 parsearMonto(d.getCuotaMensual()),
@@ -170,6 +211,11 @@ public final class CalculoDeuda {
     }
 
     public static double cuotaVigente(Deuda d, long ahoraMillis) {
+        if (d.esPagoUnico()) {
+            // No resta nada hasta la fecha de vencimiento; desde ahí resta el monto completo.
+            if (ahoraMillis < fechaVencimiento(d)) return 0.0;
+            return saldoRestante(d, ahoraMillis);
+        }
         double cuota = parsearMonto(d.getCuotaMensual());
         double saldo = saldoRestante(d, ahoraMillis);
         if (saldo <= 0) return 0.0;

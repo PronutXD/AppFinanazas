@@ -26,6 +26,8 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
 import java.lang.reflect.Type;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -299,11 +301,27 @@ public class HomeFragment extends Fragment {
             double cuotaMonto = CalculoDeuda.cuotaVigente(d);
 
             txtNombre.setText(nombre);
-            txtDetalle.setText("Deuda " + tipoDeuda + " • " + d.getTiempoPlazo() + " " + d.getUnidadTiempo());
-            txtMonto.setText(String.format(Locale.US, "-$ %,.2f", cuotaMonto));
-
             txtMonto.setTextColor(Color.parseColor("#FF453A"));
             txtInicial.setTextColor(Color.parseColor("#FF453A"));
+
+            if (d.esPagoUnico()) {
+                long venc = CalculoDeuda.fechaVencimiento(d);
+                String fechaTxt = venc == Long.MAX_VALUE ? "" : " • vence "
+                        + new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date(venc));
+                txtDetalle.setText("Deuda " + tipoDeuda + " • Pago único" + fechaTxt);
+                if (cuotaMonto > 0) {
+                    txtMonto.setText(String.format(Locale.US, "-$ %,.2f", cuotaMonto));
+                } else if (System.currentTimeMillis() < venc) {
+                    // Aún no vence: se muestra el monto pendiente, pero no resta del balance
+                    txtMonto.setText(String.format(Locale.US, "$ %,.2f", CalculoDeuda.parsearMonto(d.getMontoTotal())));
+                    txtMonto.setTextColor(Color.parseColor("#8E8E93"));
+                } else {
+                    txtMonto.setText(String.format(Locale.US, "-$ %,.2f", 0.0));
+                }
+            } else {
+                txtDetalle.setText("Deuda " + tipoDeuda + " • " + d.getTiempoPlazo() + " " + d.getUnidadTiempo());
+                txtMonto.setText(String.format(Locale.US, "-$ %,.2f", cuotaMonto));
+            }
 
             if (!nombre.trim().isEmpty()) {
                 txtInicial.setText(nombre.trim().substring(0, 1).toUpperCase());

@@ -12,6 +12,8 @@ import com.example.frgmentsbottomnav.Modelo.Deuda;
 import com.example.frgmentsbottomnav.R;
 import com.example.frgmentsbottomnav.util.CalculoDeuda;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -58,9 +60,32 @@ public class DeudaAdapter extends RecyclerView.Adapter<DeudaAdapter.DeudaViewHol
         int plazo = deuda.getTiempoPlazo();
         String unidad = deuda.getUnidadTiempo(); // "Días", "Meses" o "Años"
 
-        boolean esUrgente = unidad != null && unidad.equalsIgnoreCase("Días") && plazo <= 7;
+        boolean esUrgente;
+        String textoVencimiento = null;
+        if (deuda.esPagoUnico()) {
+            long venc = CalculoDeuda.fechaVencimiento(deuda);
+            long sieteDias = 7L * 24 * 60 * 60 * 1000;
+            esUrgente = venc != Long.MAX_VALUE && montoRestante > 0
+                    && venc - System.currentTimeMillis() <= sieteDias;
+            if (venc != Long.MAX_VALUE) {
+                textoVencimiento = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date(venc));
+            }
+        } else {
+            esUrgente = unidad != null && unidad.equalsIgnoreCase("Días") && plazo <= 7;
+        }
 
-        if (esUrgente) {
+        if (esUrgente && deuda.esPagoUnico()) {
+            holder.txtDetalle.setText("⚠️ ¡Vence pronto! Pago único: " + textoVencimiento);
+            holder.txtDetalle.setTextColor(Color.parseColor("#FF453A"));
+            holder.txtMonto.setTextColor(Color.parseColor("#FF453A"));
+            holder.txtInicial.setTextColor(Color.parseColor("#FF453A"));
+        } else if (deuda.esPagoUnico()) {
+            String tipo = deuda.getTipoDeuda() != null ? deuda.getTipoDeuda() : "Deuda";
+            holder.txtDetalle.setText(tipo + " • Pago único" + (textoVencimiento != null ? ": " + textoVencimiento : ""));
+            holder.txtDetalle.setTextColor(Color.parseColor("#8E8E93"));
+            holder.txtMonto.setTextColor(Color.parseColor("#961919"));
+            holder.txtInicial.setTextColor(Color.parseColor("#961919"));
+        } else if (esUrgente) {
             holder.txtDetalle.setText("⚠️ ¡Vence pronto! Plazo: " + plazo + " " + unidad);
             holder.txtDetalle.setTextColor(Color.parseColor("#FF453A")); // Rojo urgente
             holder.txtMonto.setTextColor(Color.parseColor("#FF453A"));

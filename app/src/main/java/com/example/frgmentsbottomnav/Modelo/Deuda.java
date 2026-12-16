@@ -11,6 +11,10 @@ public class Deuda {
     private String cuotaMensual; // Pago mensual estimado/acordado
     private String descripcion;
     private long fechaCreacionMillis; // Marca de tiempo para calcular la amortización progresiva
+    private String modoPago; // "CUOTAS" o "UNICO". Null en deudas guardadas por versiones anteriores = CUOTAS
+
+    public static final String MODO_CUOTAS = "CUOTAS";
+    public static final String MODO_UNICO = "UNICO";
 
     // Constructor completo
     public Deuda(String nombre, String montoTotal, String tipoDeuda, boolean tieneInteres,
@@ -55,6 +59,10 @@ public class Deuda {
 
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+
+    public String getModoPago() { return MODO_UNICO.equals(modoPago) ? MODO_UNICO : MODO_CUOTAS; }
+    public void setModoPago(String modoPago) { this.modoPago = modoPago; }
+    public boolean esPagoUnico() { return MODO_UNICO.equals(modoPago); }
 
     public long getFechaCreacionMillis() { return fechaCreacionMillis; }
     public void setFechaCreacionMillis(long fechaCreacionMillis) { this.fechaCreacionMillis = fechaCreacionMillis; }
