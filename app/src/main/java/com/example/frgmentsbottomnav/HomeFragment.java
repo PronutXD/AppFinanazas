@@ -1,7 +1,6 @@
 package com.example.frgmentsbottomnav;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 
@@ -16,16 +15,15 @@ import android.widget.TextView;
 import com.example.frgmentsbottomnav.Modelo.Compromiso;
 import com.example.frgmentsbottomnav.Modelo.Deuda;
 import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
+import com.example.frgmentsbottomnav.datos.DatosFinancieros;
+import com.example.frgmentsbottomnav.datos.Repositorio;
 import com.example.frgmentsbottomnav.util.CalculoDeuda;
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.PercentFormatter;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
-import java.lang.reflect.Type;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.ArrayList;
@@ -33,13 +31,6 @@ import java.util.List;
 import java.util.Locale;
 
 public class HomeFragment extends Fragment {
-
-    private static final String PREFS_PERFIL = "mis_perfil_prefs";
-    private static final String KEY_PERFIL_CONFIG = "perfil_config_json";
-    private static final String KEY_LISTA_COMPROMISOS = "lista_compromisos_json";
-
-    private static final String PREFS_DEUDAS = "mis_deudas_prefs";
-    private static final String KEY_LISTA_DEUDAS = "lista_deudas_json";
 
     private static final String ARG_PARAM1 = "param1";
     private static final String ARG_PARAM2 = "param2";
@@ -116,56 +107,37 @@ public class HomeFragment extends Fragment {
         Context context = getContext();
         if (context == null) return;
 
-        Gson gson = new Gson();
+        // La lectura se hace en segundo plano; el resultado llega aquí en el hilo principal.
+        Repositorio.obtener(context).cargarTodo(datos -> {
+            if (!isAdded()) return; // la pantalla ya no está visible
+            procesarDatosFinancieros(datos);
+        });
+    }
 
+    private void procesarDatosFinancieros(DatosFinancieros datos) {
         // 1. INGRESOS CONVERSIÓN A MENSUAL ESTRICTA
-        SharedPreferences prefsPerfil = context.getSharedPreferences(PREFS_PERFIL, Context.MODE_PRIVATE);
         double totalIngresoMensual = 0.0;
-        String jsonPerfil = prefsPerfil.getString(KEY_PERFIL_CONFIG, null);
-
-        if (jsonPerfil != null) {
-            PerfilConfig perfil = gson.fromJson(jsonPerfil, PerfilConfig.class);
-            if (perfil != null) {
-                totalIngresoMensual = calcularIngresoMensual(perfil);
-            }
+        if (datos.perfil != null) {
+            totalIngresoMensual = calcularIngresoMensual(datos.perfil);
         }
 
         // 2. COMPROMISOS (GASTOS FIJOS Y SUSCRIPCIONES)
         double sumaGastosFijos = 0.0;
         double sumaSuscripciones = 0.0;
-        List<Compromiso> listaCompromisos = new ArrayList<>();
-
-        String jsonCompromisos = prefsPerfil.getString(KEY_LISTA_COMPROMISOS, null);
-        if (jsonCompromisos != null) {
-            Type typeCompromiso = new TypeToken<ArrayList<Compromiso>>() {}.getType();
-            List<Compromiso> cargados = gson.fromJson(jsonCompromisos, typeCompromiso);
-            if (cargados != null) {
-                listaCompromisos = cargados;
-                for (Compromiso c : listaCompromisos) {
-                    if (c.getTipo() != null && c.getTipo().equalsIgnoreCase("Suscripción")) {
-                        sumaSuscripciones += c.getMonto();
-                    } else {
-                        sumaGastosFijos += c.getMonto();
-                    }
-                }
+        List<Compromiso> listaCompromisos = datos.compromisos;
+        for (Compromiso c : listaCompromisos) {
+            if (c.getTipo() != null && c.getTipo().equalsIgnoreCase("Suscripción")) {
+                sumaSuscripciones += c.getMonto();
+            } else {
+                sumaGastosFijos += c.getMonto();
             }
         }
 
-        // 3. DEUDAS (LEE Y RESTA ÚNICAMENTE LA CUOTA MENSUAL)
-        SharedPreferences prefsDeudas = context.getSharedPreferences(PREFS_DEUDAS, Context.MODE_PRIVATE);
+        // 3. DEUDAS (RESTA ÚNICAMENTE LO QUE CORRESPONDE PAGAR AHORA)
         double sumaDeudas = 0.0;
-        List<Deuda> listaDeudas = new ArrayList<>();
-
-        String jsonDeudas = prefsDeudas.getString(KEY_LISTA_DEUDAS, null);
-        if (jsonDeudas != null) {
-            Type typeDeuda = new TypeToken<ArrayList<Deuda>>() {}.getType();
-            List<Deuda> cargadas = gson.fromJson(jsonDeudas, typeDeuda);
-            if (cargadas != null) {
-                listaDeudas = cargadas;
-                for (Deuda d : listaDeudas) {
-                    sumaDeudas += CalculoDeuda.cuotaVigente(d);
-                }
-            }
+        List<Deuda> listaDeudas = datos.deudas;
+        for (Deuda d : listaDeudas) {
+            sumaDeudas += CalculoDeuda.cuotaVigente(d);
         }
 
         double totalGastos = sumaGastosFijos + sumaSuscripciones + sumaDeudas;
@@ -313,7 +285,7 @@ public class HomeFragment extends Fragment {
                     txtMonto.setText(String.format(Locale.US, "-$ %,.2f", cuotaMonto));
                 } else if (System.currentTimeMillis() < venc) {
                     // Aún no vence: se muestra el monto pendiente, pero no resta del balance
-                    txtMonto.setText(String.format(Locale.US, "$ %,.2f", CalculoDeuda.parsearMonto(d.getMontoTotal())));
+                    txtMonto.setText(String.format(Locale.US, "$ %,.2f", d.getMontoTotal()));
                     txtMonto.setTextColor(Color.parseColor("#8E8E93"));
                 } else {
                     txtMonto.setText(String.format(Locale.US, "-$ %,.2f", 0.0));

@@ -1,6 +1,15 @@
 package com.example.frgmentsbottomnav.Modelo;
 
+import androidx.room.Entity;
+import androidx.room.Ignore;
+import androidx.room.PrimaryKey;
+
+@Entity(tableName = "compromisos")
 public class Compromiso {
+
+    @PrimaryKey(autoGenerate = true)
+    private long id;
+
     private String nombre;
     private double monto;
     private String tipo; // "Gasto Fijo" o "Suscripción"
@@ -11,10 +20,19 @@ public class Compromiso {
         this.tipo = "Gasto Fijo";
     }
 
+    @Ignore
     public Compromiso(String nombre, double monto, String tipo) {
         this.nombre = nombre;
         this.monto = monto;
         this.tipo = tipo;
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public void setId(long id) {
+        this.id = id;
     }
 
     public String getNombre() {

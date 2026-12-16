@@ -190,13 +190,13 @@ public final class CalculoDeuda {
 
     public static double saldoRestante(Deuda d, long ahoraMillis) {
         if (d.esPagoUnico()) {
-            double monto = parsearMonto(d.getMontoTotal());
+            double monto = d.getMontoTotal();
             // Hasta que el usuario pueda registrar el pago, se supone pagada al terminar el mes de vencimiento.
             return ahoraMillis > finDelMesDeVencimiento(d) ? 0.0 : monto;
         }
         return saldoDespuesDe(
-                parsearMonto(d.getMontoTotal()),
-                parsearMonto(d.getCuotaMensual()),
+                d.getMontoTotal(),
+                d.getCuotaMensual(),
                 cuotasPagadasEstimadas(d, ahoraMillis),
                 d.isTieneInteres(),
                 d.getTasaInteresAnual());
@@ -216,13 +216,13 @@ public final class CalculoDeuda {
             if (ahoraMillis < fechaVencimiento(d)) return 0.0;
             return saldoRestante(d, ahoraMillis);
         }
-        double cuota = parsearMonto(d.getCuotaMensual());
+        double cuota = d.getCuotaMensual();
         double saldo = saldoRestante(d, ahoraMillis);
         if (saldo <= 0) return 0.0;
         return Math.min(cuota, saldo);
     }
 
     public static boolean estaSaldada(Deuda d, long ahoraMillis) {
-        return parsearMonto(d.getMontoTotal()) > 0 && saldoRestante(d, ahoraMillis) <= 0;
+        return d.getMontoTotal() > 0 && saldoRestante(d, ahoraMillis) <= 0;
     }
 }

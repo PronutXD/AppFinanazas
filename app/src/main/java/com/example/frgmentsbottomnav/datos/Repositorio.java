@@ -1,0 +1,117 @@
+package com.example.frgmentsbottomnav.datos;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import com.example.frgmentsbottomnav.Modelo.Compromiso;
+import com.example.frgmentsbottomnav.Modelo.Deuda;
+import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
+
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Único punto de acceso a los datos para las pantallas.
+ *
+ * Room no permite consultar en el hilo principal (congelaría la pantalla), así que
+ * todo se ejecuta en UN hilo de fondo. Al ser uno solo, las operaciones se hacen
+ * en el orden en que se piden: por ejemplo, insertar y luego borrar el mismo
+ * elemento nunca se cruzan. Los resultados se entregan en el hilo principal.
+ */
+public class Repositorio {
+
+    private static final String TAG = "Repositorio";
+    private static Repositorio instancia;
+
+    public interface Resultado<T> {
+        void alTerminar(T valor);
+    }
+
+    private final AppDatabase db;
+    private final ExecutorService ejecutor = Executors.newSingleThreadExecutor();
+    private final Handler hiloPrincipal = new Handler(Looper.getMainLooper());
+
+    public static synchronized Repositorio obtener(Context context) {
+        if (instancia == null) {
+            instancia = new Repositorio(context.getApplicationContext());
+        }
+        return instancia;
+    }
+
+    private Repositorio(Context appContext) {
+        db = AppDatabase.obtener(appContext);
+        // Es la primera tarea del único hilo: nada se lee antes de terminar la migración.
+        ejecutar(() -> MigradorPreferencias.migrarSiHaceFalta(appContext, db));
+    }
+
+    private void ejecutar(Runnable tarea) {
+        ejecutor.execute(() -> {
+            try {
+                tarea.run();
+            } catch (Exception e) {
+                Log.e(TAG, "Error en operación de base de datos", e);
+            }
+        });
+    }
+
+    private <T> void entregar(Resultado<T> destino, T valor) {
+        if (destino == null) return;
+        hiloPrincipal.post(() -> destino.alTerminar(valor));
+    }
+
+    // ---------------- lectura ----------------
+
+    public void cargarTodo(Resultado<DatosFinancieros> destino) {
+        ejecutar(() -> entregar(destino, new DatosFinancieros(
+                db.perfilDao().obtener(),
+                db.compromisoDao().obtenerTodos(),
+                db.deudaDao().obtenerTodas())));
+    }
+
+    public void cargarDeudas(Resultado<List<Deuda>> destino) {
+        ejecutar(() -> entregar(destino, db.deudaDao().obtenerTodas()));
+    }
+
+    public void cargarCompromisos(Resultado<List<Compromiso>> destino) {
+        ejecutar(() -> entregar(destino, db.compromisoDao().obtenerTodos()));
+    }
+
+    /** Entrega null si aún no hay ingreso configurado. */
+    public void cargarPerfil(Resultado<PerfilConfig> destino) {
+        ejecutar(() -> entregar(destino, db.perfilDao().obtener()));
+    }
+
+    // ---------------- escritura ----------------
+
+    /** Guarda la deuda y le asigna su id al objeto recibido. */
+    public void insertarDeuda(Deuda deuda) {
+        ejecutar(() -> deuda.setId(db.deudaDao().insertar(deuda)));
+    }
+
+    public void actualizarDeuda(Deuda deuda) {
+        ejecutar(() -> db.deudaDao().actualizar(deuda));
+    }
+
+    public void eliminarDeuda(Deuda deuda) {
+        ejecutar(() -> db.deudaDao().eliminar(deuda));
+    }
+
+    /** Guarda el compromiso y le asigna su id al objeto recibido. */
+    public void insertarCompromiso(Compromiso compromiso) {
+        ejecutar(() -> compromiso.setId(db.compromisoDao().insertar(compromiso)));
+    }
+
+    public void eliminarCompromiso(Compromiso compromiso) {
+        ejecutar(() -> db.compromisoDao().eliminar(compromiso));
+    }
+
+    public void guardarPerfil(PerfilConfig perfil) {
+        ejecutar(() -> {
+            perfil.setId(PerfilConfig.ID_UNICO);
+            db.perfilDao().guardar(perfil);
+        });
+    }
+}

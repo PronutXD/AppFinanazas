@@ -1,7 +1,5 @@
 package com.example.frgmentsbottomnav;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -23,21 +21,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.frgmentsbottomnav.Modelo.Compromiso;
 import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
 import com.example.frgmentsbottomnav.controller.CompromisoAdapter;
+import com.example.frgmentsbottomnav.datos.Repositorio;
 import com.google.android.material.button.MaterialButton;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public class ProfileFragment extends Fragment {
-
-    // Claves SharedPreferences
-    private static final String PREFS_NAME = "mis_perfil_prefs";
-    private static final String KEY_PERFIL_CONFIG = "perfil_config_json";
-    private static final String KEY_LISTA_COMPROMISOS = "lista_compromisos_json";
 
     // Vistas Ingresos (IDs validados con XML)
     private LinearLayout layoutFormularioIngreso;
@@ -59,10 +50,11 @@ public class ProfileFragment extends Fragment {
     // RecyclerView (ID validado con XML)
     private RecyclerView rvCompromisos;
     private CompromisoAdapter adaptador;
-    private List<Compromiso> listaCompromisos;
+    // Se llena de forma asíncrona desde Room; el adaptador comparte esta misma lista.
+    private final List<Compromiso> listaCompromisos = new ArrayList<>();
 
     // Objeto PerfilConfig
-    private PerfilConfig perfilConfig;
+    private PerfilConfig perfilConfig = new PerfilConfig();
 
     public ProfileFragment() {
         // Required empty public constructor
@@ -85,9 +77,6 @@ public class ProfileFragment extends Fragment {
         inicializarVistas(view);
         configurarSpinners();
 
-        cargarPerfilConfig();
-        cargarCompromisosGuardados();
-
         // Configuración de RecyclerView
         if (rvCompromisos != null) {
             rvCompromisos.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -97,6 +86,11 @@ public class ProfileFragment extends Fragment {
             // Listener para eliminar elementos de la lista al pulsar
             adaptador.setOnItemClickListener(position -> eliminarCompromiso(position));
         }
+
+        // Los datos llegan en segundo plano: primero se muestra el formulario vacío
+        mostrarFormularioIngreso();
+        cargarPerfilConfig();
+        cargarCompromisosGuardados();
 
         // Listeners de botones
         if (btnGuardarIngreso != null) btnGuardarIngreso.setOnClickListener(v -> guardarPerfilConfig());
@@ -174,23 +168,17 @@ public class ProfileFragment extends Fragment {
 
     private void cargarPerfilConfig() {
         if (getContext() == null) return;
-        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String jsonPerfil = prefs.getString(KEY_PERFIL_CONFIG, null);
-
-        if (jsonPerfil != null) {
-            Gson gson = new Gson();
-            perfilConfig = gson.fromJson(jsonPerfil, PerfilConfig.class);
+        Repositorio.obtener(getContext()).cargarPerfil(perfil -> {
+            if (!isAdded()) return;
+            if (perfil != null) perfilConfig = perfil;
 
             // Verificamos si ya tiene datos guardados válidos
-            if (perfilConfig != null && perfilConfig.getMontoIngreso() > 0) {
+            if (perfilConfig.getMontoIngreso() > 0) {
                 mostrarResumenIngreso();
             } else {
                 mostrarFormularioIngreso();
             }
-        } else {
-            perfilConfig = new PerfilConfig();
-            mostrarFormularioIngreso();
-        }
+        });
     }
 
     private void guardarPerfilConfig() {
@@ -207,13 +195,7 @@ public class ProfileFragment extends Fragment {
                 perfilConfig.setMontoIngreso(monto);
                 perfilConfig.setFrecuenciaPago(frecuencia);
 
-                SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                SharedPreferences.Editor editor = prefs.edit();
-
-                Gson gson = new Gson();
-                String jsonPerfil = gson.toJson(perfilConfig);
-                editor.putString(KEY_PERFIL_CONFIG, jsonPerfil);
-                editor.apply();
+                Repositorio.obtener(getContext()).guardarPerfil(perfilConfig);
 
                 mostrarResumenIngreso();
                 Toast.makeText(getContext(), "Ingreso guardado correctamente", Toast.LENGTH_SHORT).show();
@@ -251,29 +233,12 @@ public class ProfileFragment extends Fragment {
 
     private void cargarCompromisosGuardados() {
         if (getContext() == null) return;
-        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String jsonCompromisos = prefs.getString(KEY_LISTA_COMPROMISOS, null);
-
-        if (jsonCompromisos != null) {
-            Gson gson = new Gson();
-            Type type = new TypeToken<ArrayList<Compromiso>>() {}.getType();
-            listaCompromisos = gson.fromJson(jsonCompromisos, type);
-        }
-
-        if (listaCompromisos == null) {
-            listaCompromisos = new ArrayList<>();
-        }
-    }
-
-    private void guardarCompromisosInStorage() {
-        if (getContext() == null) return;
-        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        Gson gson = new Gson();
-        String jsonCompromisos = gson.toJson(listaCompromisos);
-        editor.putString(KEY_LISTA_COMPROMISOS, jsonCompromisos);
-        editor.apply();
+        Repositorio.obtener(getContext()).cargarCompromisos(compromisos -> {
+            if (!isAdded()) return;
+            listaCompromisos.clear();
+            listaCompromisos.addAll(compromisos);
+            if (adaptador != null) adaptador.notifyDataSetChanged();
+        });
     }
 
     private void agregarCompromiso() {
@@ -295,7 +260,7 @@ public class ProfileFragment extends Fragment {
                     if (rvCompromisos != null) rvCompromisos.scrollToPosition(0);
                 }
 
-                guardarCompromisosInStorage();
+                Repositorio.obtener(requireContext()).insertarCompromiso(nuevoCompromiso);
 
                 etNombreGastoFijo.setText("");
                 etMontoGastoFijo.setText("");
@@ -311,8 +276,8 @@ public class ProfileFragment extends Fragment {
 
     private void eliminarCompromiso(int posicion) {
         if (posicion >= 0 && posicion < listaCompromisos.size()) {
-            listaCompromisos.remove(posicion);
-            guardarCompromisosInStorage();
+            Compromiso eliminado = listaCompromisos.remove(posicion);
+            Repositorio.obtener(requireContext()).eliminarCompromiso(eliminado);
             if (adaptador != null) {
                 adaptador.notifyItemRemoved(posicion);
                 adaptador.notifyItemRangeChanged(posicion, listaCompromisos.size());

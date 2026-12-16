@@ -24,7 +24,8 @@ public class CalculoDeudaTest {
 
     private static Deuda deuda(String monto, String cuota, int plazo, String unidad,
                                boolean interes, double tasa, long creada) {
-        Deuda d = new Deuda("Prueba", monto, "Personal", interes, tasa, plazo, unidad, cuota, "");
+        Deuda d = new Deuda("Prueba", CalculoDeuda.parsearMonto(monto), "Personal", interes, tasa,
+                plazo, unidad, CalculoDeuda.parsearMonto(cuota), "");
         d.setFechaCreacionMillis(creada);
         return d;
     }
@@ -243,7 +244,7 @@ public class CalculoDeudaTest {
     @Test
     public void pagoUnico_noUsaLaCuotaNiElInteres() {
         Deuda d = unico("500", 6, "Meses", fecha(2026, 12, 15));
-        d.setCuotaMensual("");          // da igual
+        d.setCuotaMensual(0);           // da igual
         d.setTieneInteres(true);
         d.setTasaInteresAnual(50);
         assertEquals(500.0, CalculoDeuda.saldoRestante(d, fecha(2027, 3, 1)), DELTA);

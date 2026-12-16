@@ -53,4 +53,14 @@ dependencies {
 
     implementation(libs.mpandroidchart) // <-- COPIA ESTA LÍNEA AQUÍ
     implementation(libs.gson)
+
+    // Base de datos local (Room). En proyectos solo Java el procesador va con annotationProcessor.
+    implementation(libs.room.runtime)
+    annotationProcessor(libs.room.compiler)
+}
+
+// Room guarda aquí una copia del esquema de cada versión de la base (se sube a Git).
+// Sirve para escribir y probar migraciones cuando cambie la estructura.
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-Aroom.schemaLocation=${projectDir}/schemas")
 }

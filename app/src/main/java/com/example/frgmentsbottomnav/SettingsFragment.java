@@ -2,7 +2,6 @@ package com.example.frgmentsbottomnav;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -23,16 +22,14 @@ import android.widget.Toast;
 
 import com.example.frgmentsbottomnav.Modelo.Deuda;
 import com.example.frgmentsbottomnav.controller.DeudaAdapter;
+import com.example.frgmentsbottomnav.datos.Repositorio;
 import com.example.frgmentsbottomnav.util.CalculoDeuda;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -44,15 +41,13 @@ public class SettingsFragment extends Fragment {
     private static final String ARG_PARAM1 = "param1";
     private static final String ARG_PARAM2 = "param2";
 
-    private static final String PREFS_NAME = "mis_deudas_prefs";
-    private static final String KEY_LISTA_DEUDAS = "lista_deudas_json";
-
     private String mParam1;
     private String mParam2;
 
     private RecyclerView rvDeudas;
     private DeudaAdapter adaptador;
-    private List<Deuda> listaDeudas;
+    // Se llena de forma asíncrona desde Room; el adaptador comparte esta misma lista.
+    private final List<Deuda> listaDeudas = new ArrayList<>();
 
     public SettingsFragment() {
     }
@@ -80,8 +75,6 @@ public class SettingsFragment extends Fragment {
                              Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_settings, container, false);
 
-        cargarDeudasGuardadas();
-
         rvDeudas = view.findViewById(R.id.rvDeudas);
         if (rvDeudas != null) {
             rvDeudas.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -90,6 +83,8 @@ public class SettingsFragment extends Fragment {
 
             adaptador.setOnItemClickListener(position -> mostrarOpcionesDeuda(position));
         }
+
+        cargarDeudasGuardadas();
 
         FloatingActionButton fabAgregar = view.findViewById(R.id.fabAgregarDeuda);
         if (fabAgregar != null) {
@@ -100,54 +95,17 @@ public class SettingsFragment extends Fragment {
     }
 
     private void cargarDeudasGuardadas() {
-        listaDeudas = new ArrayList<>();
         if (getContext() == null) return;
-        SharedPreferences sharedPreferences = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String json = sharedPreferences.getString(KEY_LISTA_DEUDAS, null);
-
-        if (json != null) {
-            Gson gson = new Gson();
-            Type type = new TypeToken<ArrayList<Deuda>>() {}.getType();
-            List<Deuda> cargadas = gson.fromJson(json, type);
-            if (cargadas != null) listaDeudas = cargadas;
-
-            // Versiones anteriores guardaban 2 deudas de ejemplo en el primer arranque.
-            // Se eliminan solo si siguen idénticas a como se sembraron.
-            if (eliminarDeudasDeEjemplo(listaDeudas)) {
-                guardarDeudasEnStorage();
-            }
-        }
+        Repositorio.obtener(getContext()).cargarDeudas(deudas -> {
+            if (!isAdded()) return; // la pantalla ya se cerró
+            listaDeudas.clear();
+            listaDeudas.addAll(deudas);
+            if (adaptador != null) adaptador.notifyDataSetChanged();
+        });
     }
 
-    private boolean eliminarDeudasDeEjemplo(List<Deuda> lista) {
-        boolean huboCambios = false;
-        for (int i = lista.size() - 1; i >= 0; i--) {
-            Deuda d = lista.get(i);
-            boolean esTarjetaEjemplo = "Tarjeta de Crédito".equals(d.getNombre())
-                    && "4.000,00".equals(d.getMontoTotal())
-                    && "380,00".equals(d.getCuotaMensual())
-                    && "Pago mensual de tarjeta principal".equals(d.getDescripcion());
-            boolean esPrestamoEjemplo = "Préstamo Familiar".equals(d.getNombre())
-                    && "3.800,00".equals(d.getMontoTotal())
-                    && "633,33".equals(d.getCuotaMensual())
-                    && "Préstamo para reparación de vehículo".equals(d.getDescripcion());
-            if (esTarjetaEjemplo || esPrestamoEjemplo) {
-                lista.remove(i);
-                huboCambios = true;
-            }
-        }
-        return huboCambios;
-    }
-
-    private void guardarDeudasEnStorage() {
-        if (getContext() == null) return;
-        SharedPreferences sharedPreferences = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-
-        Gson gson = new Gson();
-        String json = gson.toJson(listaDeudas);
-        editor.putString(KEY_LISTA_DEUDAS, json);
-        editor.apply();
+    private Repositorio repositorio() {
+        return Repositorio.obtener(requireContext());
     }
 
     // Diálogo unificado para Crear (posicion == -1) o Editar (posicion >= 0)
@@ -247,8 +205,10 @@ public class SettingsFragment extends Fragment {
             if (lblTitulo != null) lblTitulo.setText("Editar Deuda");
             Deuda d = listaDeudas.get(posicion);
             if (etNombre != null) etNombre.setText(d.getNombre());
-            if (etMontoTotal != null) etMontoTotal.setText(d.getMontoTotal());
-            if (etCuotaMensual != null) etCuotaMensual.setText(d.getCuotaMensual());
+            if (etMontoTotal != null) etMontoTotal.setText(String.format(Locale.US, "%.2f", d.getMontoTotal()));
+            if (etCuotaMensual != null && !d.esPagoUnico() && d.getCuotaMensual() > 0) {
+                etCuotaMensual.setText(String.format(Locale.US, "%.2f", d.getCuotaMensual()));
+            }
             if (etTiempoPlazo != null) etTiempoPlazo.setText(String.valueOf(d.getTiempoPlazo()));
             if (etTasaInteres != null) etTasaInteres.setText(String.valueOf(d.getTasaInteresAnual()));
             if (etDescripcion != null) etDescripcion.setText(d.getDescripcion());
@@ -305,9 +265,8 @@ public class SettingsFragment extends Fragment {
                     return;
                 }
 
-                monto = CalculoDeuda.normalizarMonto(monto);
                 // En pago único la "cuota" es el monto completo
-                cuota = pagoUnico ? monto : CalculoDeuda.normalizarMonto(cuota);
+                double cuotaFinal = pagoUnico ? montoNum : cuotaNum;
                 String modoPago = pagoUnico ? Deuda.MODO_UNICO : Deuda.MODO_CUOTAS;
                 if (pagoUnico) tieneInteres = false;
                 double tasa = tieneInteres ? CalculoDeuda.parsearMonto(tasaStr) : 0.0;
@@ -315,23 +274,25 @@ public class SettingsFragment extends Fragment {
                 if (esEdicion) {
                     Deuda d = listaDeudas.get(posicion);
                     d.setNombre(nombre);
-                    d.setMontoTotal(monto);
+                    d.setMontoTotal(montoNum);
                     d.setTipoDeuda(tipoSel);
                     d.setTieneInteres(tieneInteres);
                     d.setTasaInteresAnual(tasa);
                     d.setTiempoPlazo(plazo);
                     d.setUnidadTiempo(unidadSel);
-                    d.setCuotaMensual(cuota);
+                    d.setCuotaMensual(cuotaFinal);
                     d.setDescripcion(desc);
                     d.setModoPago(modoPago);
 
+                    repositorio().actualizarDeuda(d);
                     if (adaptador != null) adaptador.notifyItemChanged(posicion);
                     Toast.makeText(getContext(), "Deuda actualizada", Toast.LENGTH_SHORT).show();
                 } else {
-                    Deuda nuevaDeuda = new Deuda(nombre, monto, tipoSel, tieneInteres, tasa, plazo, unidadSel, cuota, desc);
+                    Deuda nuevaDeuda = new Deuda(nombre, montoNum, tipoSel, tieneInteres, tasa, plazo, unidadSel, cuotaFinal, desc);
                     nuevaDeuda.setModoPago(modoPago);
                     nuevaDeuda.setFechaCreacionMillis(System.currentTimeMillis());
                     listaDeudas.add(0, nuevaDeuda);
+                    repositorio().insertarDeuda(nuevaDeuda);
 
                     if (adaptador != null) {
                         adaptador.notifyItemInserted(0);
@@ -340,7 +301,6 @@ public class SettingsFragment extends Fragment {
                     Toast.makeText(getContext(), "Deuda registrada", Toast.LENGTH_SHORT).show();
                 }
 
-                guardarDeudasEnStorage();
                 dialog.dismiss();
             });
         }
@@ -386,10 +346,10 @@ public class SettingsFragment extends Fragment {
         }
 
         if (tvCuota != null) {
-            double cuotaPactada = CalculoDeuda.parsearMonto(deuda.getCuotaMensual());
+            double cuotaPactada = deuda.getCuotaMensual();
             String cuotaVal;
             if (deuda.esPagoUnico()) {
-                cuotaVal = String.format(Locale.US, "Pago único de $%,.2f", CalculoDeuda.parsearMonto(deuda.getMontoTotal()));
+                cuotaVal = String.format(Locale.US, "Pago único de $%,.2f", deuda.getMontoTotal());
             } else {
                 cuotaVal = cuotaPactada > 0
                         ? String.format(Locale.US, "$%,.2f /mes", cuotaPactada)
@@ -436,8 +396,8 @@ public class SettingsFragment extends Fragment {
 
         if (btnEliminar != null) {
             btnEliminar.setOnClickListener(v -> {
-                listaDeudas.remove(posicion);
-                guardarDeudasEnStorage();
+                Deuda eliminada = listaDeudas.remove(posicion);
+                repositorio().eliminarDeuda(eliminada);
                 if (adaptador != null) {
                     adaptador.notifyItemRemoved(posicion);
                     adaptador.notifyItemRangeChanged(posicion, listaDeudas.size());
