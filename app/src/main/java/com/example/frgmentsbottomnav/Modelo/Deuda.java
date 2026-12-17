@@ -1,5 +1,6 @@
 package com.example.frgmentsbottomnav.Modelo;
 
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
@@ -24,6 +25,10 @@ public class Deuda {
     private String descripcion;
     private long fechaCreacionMillis; // Marca de tiempo para calcular la amortización progresiva
     private String modoPago; // "CUOTAS" o "UNICO"
+
+    // Lo que el usuario ya había pagado antes de empezar a registrar pagos en la app
+    @ColumnInfo(defaultValue = "0")
+    private double yaPagadoInicial;
 
     // Constructor que usa Room para leer filas de la base de datos
     public Deuda() {
@@ -78,6 +83,9 @@ public class Deuda {
 
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+
+    public double getYaPagadoInicial() { return yaPagadoInicial; }
+    public void setYaPagadoInicial(double yaPagadoInicial) { this.yaPagadoInicial = yaPagadoInicial; }
 
     public long getFechaCreacionMillis() { return fechaCreacionMillis; }
     public void setFechaCreacionMillis(long fechaCreacionMillis) { this.fechaCreacionMillis = fechaCreacionMillis; }

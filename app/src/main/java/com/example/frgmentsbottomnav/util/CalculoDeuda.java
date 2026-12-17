@@ -9,6 +9,10 @@ import java.util.Locale;
  * Única fuente de verdad para los cálculos de deudas.
  * Java puro (sin clases de Android) para poder probarlo con pruebas unitarias.
  *
+ * Desde que existe el historial de pagos, el saldo y las cuotas pendientes los
+ * calcula {@link EstadoDeuda}. Las funciones de saldo "supuesto" de esta clase
+ * solo se conservan para migrar las deudas que ya existían.
+ *
  * NOTA: mientras la app no registre pagos reales, se asume que el usuario pagó
  * una cuota por cada mes completo transcurrido desde que creó la deuda, y que un
  * pago único se pagó al terminar el mes en que vencía.
@@ -131,6 +135,23 @@ public final class CalculoDeuda {
         return c.getTimeInMillis();
     }
 
+    /**
+     * Fecha en que vence la cuota número k (de n en total).
+     * Pago único, o una deuda a pocos días: vence al cumplirse el plazo.
+     * El resto: k meses después de crear la deuda (31 ene + 1 mes = 28 feb).
+     */
+    public static long fechaCuota(Deuda d, int k, int n) {
+        if (d.getFechaCreacionMillis() <= 0) return Long.MAX_VALUE;
+        if (d.esPagoUnico() || (n == 1 && plazoEnMeses(d.getTiempoPlazo(), d.getUnidadTiempo()) <= 1.0
+                && d.getTiempoPlazo() > 0)) {
+            return fechaVencimiento(d);
+        }
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(d.getFechaCreacionMillis());
+        c.add(Calendar.MONTH, k);
+        return c.getTimeInMillis();
+    }
+
     private static long finDelMesDeVencimiento(Deuda d) {
         long venc = fechaVencimiento(d);
         if (venc == Long.MAX_VALUE) return Long.MAX_VALUE;
@@ -220,6 +241,20 @@ public final class CalculoDeuda {
         double saldo = saldoRestante(d, ahoraMillis);
         if (saldo <= 0) return 0.0;
         return Math.min(cuota, saldo);
+    }
+
+    /**
+     * Cuánto dinero "se suponía" pagado según el modelo anterior (sin historial).
+     * Solo lo usa la migración para llenar "ya pagado" en deudas que ya existían,
+     * de modo que su saldo no cambie de golpe.
+     */
+    public static double pagadoSupuesto(Deuda d, long ahoraMillis) {
+        double monto = d.getMontoTotal();
+        if (monto <= 0) return 0.0;
+        if (d.esPagoUnico()) {
+            return saldoRestante(d, ahoraMillis) <= 0 ? monto : 0.0;
+        }
+        return Math.min(monto, cuotasPagadasEstimadas(d, ahoraMillis) * d.getCuotaMensual());
     }
 
     public static boolean estaSaldada(Deuda d, long ahoraMillis) {

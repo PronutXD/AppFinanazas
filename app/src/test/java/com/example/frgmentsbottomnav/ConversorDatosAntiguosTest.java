@@ -12,6 +12,7 @@ import com.example.frgmentsbottomnav.datos.ConversorDatosAntiguos;
 
 import org.junit.Test;
 
+import java.util.Calendar;
 import java.util.List;
 
 /** Comprueba que los datos guardados por versiones anteriores no se pierdan ni se deformen. */
@@ -50,6 +51,19 @@ public class ConversorDatosAntiguosTest {
         assertEquals("Meses", moto.getUnidadTiempo());
         assertEquals(1765000000000L, moto.getFechaCreacionMillis());
         assertEquals(0, moto.getId()); // el id lo asigna la base de datos
+    }
+
+    @Test
+    public void deudas_llevanComoYaPagadoLoQueLaAppSuponia() {
+        Calendar c = Calendar.getInstance();
+        c.clear();
+        c.set(2026, Calendar.MARCH, 10, 12, 0, 0);
+        List<Deuda> deudas = ConversorDatosAntiguos.deudas(JSON_DEUDAS, c.getTimeInMillis());
+
+        // Moto: creada ~6 dic 2025, 3 meses cumplidos x 80.50
+        assertEquals(241.5, deudas.get(0).getYaPagadoInicial(), DELTA);
+        // Amigo: pago único que venció en dic 2025; la app lo daba por pagado
+        assertEquals(15000.37, deudas.get(1).getYaPagadoInicial(), DELTA);
     }
 
     @Test

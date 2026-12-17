@@ -39,6 +39,11 @@ public final class ConversorDatosAntiguos {
     }
 
     public static List<Deuda> deudas(String json) {
+        return deudas(json, System.currentTimeMillis());
+    }
+
+    /** {@code ahora} permite probarlo con una fecha fija. */
+    public static List<Deuda> deudas(String json, long ahora) {
         List<Deuda> resultado = new ArrayList<>();
         if (json == null || json.trim().isEmpty()) return resultado;
 
@@ -66,6 +71,8 @@ public final class ConversorDatosAntiguos {
             d.setDescripcion(a.descripcion);
             d.setFechaCreacionMillis(a.fechaCreacionMillis);
             d.setModoPago(Deuda.MODO_UNICO.equals(a.modoPago) ? Deuda.MODO_UNICO : Deuda.MODO_CUOTAS);
+            // Estas deudas nunca tuvieron historial: se conserva lo que la app daba por pagado.
+            d.setYaPagadoInicial(CalculoDeuda.pagadoSupuesto(d, ahora));
             resultado.add(d);
         }
         return resultado;

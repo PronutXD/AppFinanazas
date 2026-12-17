@@ -7,6 +7,7 @@ import android.util.Log;
 
 import com.example.frgmentsbottomnav.Modelo.Compromiso;
 import com.example.frgmentsbottomnav.Modelo.Deuda;
+import com.example.frgmentsbottomnav.Modelo.Pago;
 import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
 
 import java.util.List;
@@ -68,11 +69,16 @@ public class Repositorio {
         ejecutar(() -> entregar(destino, new DatosFinancieros(
                 db.perfilDao().obtener(),
                 db.compromisoDao().obtenerTodos(),
-                db.deudaDao().obtenerTodas())));
+                db.deudaDao().obtenerTodas(),
+                db.pagoDao().obtenerTodos())));
     }
 
     public void cargarDeudas(Resultado<List<Deuda>> destino) {
         ejecutar(() -> entregar(destino, db.deudaDao().obtenerTodas()));
+    }
+
+    public void cargarPagos(Resultado<List<Pago>> destino) {
+        ejecutar(() -> entregar(destino, db.pagoDao().obtenerTodos()));
     }
 
     public void cargarCompromisos(Resultado<List<Compromiso>> destino) {
@@ -95,8 +101,25 @@ public class Repositorio {
         ejecutar(() -> db.deudaDao().actualizar(deuda));
     }
 
+    /** Borra la deuda y todo su historial de pagos. */
     public void eliminarDeuda(Deuda deuda) {
-        ejecutar(() -> db.deudaDao().eliminar(deuda));
+        ejecutar(() -> db.runInTransaction(() -> {
+            db.pagoDao().eliminarDeDeuda(deuda.getId());
+            db.deudaDao().eliminar(deuda);
+        }));
+    }
+
+    /** Guarda el pago y le asigna su id al objeto recibido. */
+    public void insertarPago(Pago pago) {
+        ejecutar(() -> pago.setId(db.pagoDao().insertar(pago)));
+    }
+
+    public void actualizarPago(Pago pago) {
+        ejecutar(() -> db.pagoDao().actualizar(pago));
+    }
+
+    public void eliminarPago(Pago pago) {
+        ejecutar(() -> db.pagoDao().eliminar(pago));
     }
 
     /** Guarda el compromiso y le asigna su id al objeto recibido. */
