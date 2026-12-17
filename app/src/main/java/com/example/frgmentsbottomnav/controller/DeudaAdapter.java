@@ -9,17 +9,20 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.frgmentsbottomnav.Modelo.Deuda;
+import com.example.frgmentsbottomnav.Modelo.Pago;
 import com.example.frgmentsbottomnav.R;
-import com.example.frgmentsbottomnav.util.CalculoDeuda;
+import com.example.frgmentsbottomnav.ui.TextosDeuda;
+import com.example.frgmentsbottomnav.util.EstadoDeuda;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public class DeudaAdapter extends RecyclerView.Adapter<DeudaAdapter.DeudaViewHolder> {
 
     private final List<Deuda> listaDeudas;
+    // Lista compartida con la pantalla: si ella la modifica, el adaptador ve los cambios.
+    private List<Pago> pagos = new ArrayList<>();
     private OnItemClickListener listener;
 
     // Interfaz para gestionar el clic sobre un ítem
@@ -29,6 +32,10 @@ public class DeudaAdapter extends RecyclerView.Adapter<DeudaAdapter.DeudaViewHol
 
     public void setOnItemClickListener(OnItemClickListener listener) {
         this.listener = listener;
+    }
+
+    public void setPagos(List<Pago> pagos) {
+        this.pagos = pagos != null ? pagos : new ArrayList<>();
     }
 
     public DeudaAdapter(List<Deuda> listaDeudas) {
@@ -45,59 +52,38 @@ public class DeudaAdapter extends RecyclerView.Adapter<DeudaAdapter.DeudaViewHol
     @Override
     public void onBindViewHolder(@NonNull DeudaViewHolder holder, int position) {
         Deuda deuda = listaDeudas.get(position);
+        long ahora = System.currentTimeMillis();
+
+        List<Pago> delaDeuda = new ArrayList<>();
+        for (Pago p : pagos) {
+            if (p.getDeudaId() == deuda.getId()) delaDeuda.add(p);
+        }
+        EstadoDeuda estado = EstadoDeuda.de(deuda, delaDeuda, ahora);
 
         holder.txtNombre.setText(deuda.getNombre());
-
-        // Calculamos el monto restante actual en lugar de mostrar el monto total estático
-        double montoRestante = CalculoDeuda.saldoRestante(deuda);
-        holder.txtMonto.setText(String.format(Locale.US, "- $%,.2f", montoRestante));
+        // Lo que falta por pagar (monto - lo ya pagado)
+        holder.txtMonto.setText(String.format(Locale.US, "- $%,.2f", estado.saldo()));
+        holder.txtDetalle.setText(TextosDeuda.descripcion(deuda, estado, ahora));
 
         if (deuda.getNombre() != null && !deuda.getNombre().isEmpty()) {
             holder.txtInicial.setText(deuda.getNombre().substring(0, 1).toUpperCase());
         }
 
-        // Lógica de visualización de plazo y estilo
-        int plazo = deuda.getTiempoPlazo();
-        String unidad = deuda.getUnidadTiempo(); // "Días", "Meses" o "Años"
-
-        boolean esUrgente;
-        String textoVencimiento = null;
-        if (deuda.esPagoUnico()) {
-            long venc = CalculoDeuda.fechaVencimiento(deuda);
-            long sieteDias = 7L * 24 * 60 * 60 * 1000;
-            esUrgente = venc != Long.MAX_VALUE && montoRestante > 0
-                    && venc - System.currentTimeMillis() <= sieteDias;
-            if (venc != Long.MAX_VALUE) {
-                textoVencimiento = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date(venc));
-            }
+        int colorPrincipal;
+        int colorDetalle;
+        if (estado.saldada()) {
+            colorPrincipal = Color.parseColor("#8E8E93");
+            colorDetalle = Color.parseColor("#30D158"); // verde: saldada
+        } else if (TextosDeuda.esUrgente(estado, ahora)) {
+            colorPrincipal = Color.parseColor("#FF453A"); // rojo urgente
+            colorDetalle = Color.parseColor("#FF453A");
         } else {
-            esUrgente = unidad != null && unidad.equalsIgnoreCase("Días") && plazo <= 7;
+            colorPrincipal = Color.parseColor("#961919"); // rojo base
+            colorDetalle = Color.parseColor("#8E8E93");   // gris secundario
         }
-
-        if (esUrgente && deuda.esPagoUnico()) {
-            holder.txtDetalle.setText("⚠️ ¡Vence pronto! Pago único: " + textoVencimiento);
-            holder.txtDetalle.setTextColor(Color.parseColor("#FF453A"));
-            holder.txtMonto.setTextColor(Color.parseColor("#FF453A"));
-            holder.txtInicial.setTextColor(Color.parseColor("#FF453A"));
-        } else if (deuda.esPagoUnico()) {
-            String tipo = deuda.getTipoDeuda() != null ? deuda.getTipoDeuda() : "Deuda";
-            holder.txtDetalle.setText(tipo + " • Pago único" + (textoVencimiento != null ? ": " + textoVencimiento : ""));
-            holder.txtDetalle.setTextColor(Color.parseColor("#8E8E93"));
-            holder.txtMonto.setTextColor(Color.parseColor("#961919"));
-            holder.txtInicial.setTextColor(Color.parseColor("#961919"));
-        } else if (esUrgente) {
-            holder.txtDetalle.setText("⚠️ ¡Vence pronto! Plazo: " + plazo + " " + unidad);
-            holder.txtDetalle.setTextColor(Color.parseColor("#FF453A")); // Rojo urgente
-            holder.txtMonto.setTextColor(Color.parseColor("#FF453A"));
-            holder.txtInicial.setTextColor(Color.parseColor("#FF453A"));
-        } else {
-            String tipo = deuda.getTipoDeuda() != null ? deuda.getTipoDeuda() : "Deuda";
-            String unidadStr = unidad != null ? unidad : "Meses";
-            holder.txtDetalle.setText(tipo + " • Plazo: " + plazo + " " + unidadStr);
-            holder.txtDetalle.setTextColor(Color.parseColor("#8E8E93")); // Gris secundario
-            holder.txtMonto.setTextColor(Color.parseColor("#961919"));   // Rojo base
-            holder.txtInicial.setTextColor(Color.parseColor("#961919"));
-        }
+        holder.txtMonto.setTextColor(colorPrincipal);
+        holder.txtInicial.setTextColor(colorPrincipal);
+        holder.txtDetalle.setTextColor(colorDetalle);
     }
 
     @Override

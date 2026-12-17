@@ -16,11 +16,18 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.frgmentsbottomnav.Modelo.Deuda;
+import com.example.frgmentsbottomnav.Modelo.Pago;
+import com.example.frgmentsbottomnav.ui.DialogosPago;
+import com.example.frgmentsbottomnav.ui.TextosDeuda;
+import com.example.frgmentsbottomnav.util.EstadoDeuda;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.example.frgmentsbottomnav.controller.DeudaAdapter;
 import com.example.frgmentsbottomnav.datos.Repositorio;
 import com.example.frgmentsbottomnav.util.CalculoDeuda;
@@ -32,6 +39,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -48,6 +56,11 @@ public class SettingsFragment extends Fragment {
     private DeudaAdapter adaptador;
     // Se llena de forma asíncrona desde Room; el adaptador comparte esta misma lista.
     private final List<Deuda> listaDeudas = new ArrayList<>();
+    // Todos los pagos (más recientes primero); también compartida con el adaptador.
+    private final List<Pago> listaPagos = new ArrayList<>();
+    private ScrollView scrollHistorial;
+    private LinearLayout contenedorHistorial;
+    private FloatingActionButton fabAgregar;
 
     public SettingsFragment() {
     }
@@ -79,14 +92,25 @@ public class SettingsFragment extends Fragment {
         if (rvDeudas != null) {
             rvDeudas.setLayoutManager(new LinearLayoutManager(getContext()));
             adaptador = new DeudaAdapter(listaDeudas);
+            adaptador.setPagos(listaPagos);
             rvDeudas.setAdapter(adaptador);
 
             adaptador.setOnItemClickListener(position -> mostrarOpcionesDeuda(position));
         }
 
+        scrollHistorial = view.findViewById(R.id.scrollHistorial);
+        contenedorHistorial = view.findViewById(R.id.contenedorHistorial);
+        MaterialButtonToggleGroup toggle = view.findViewById(R.id.toggleVista);
+        if (toggle != null) {
+            toggle.check(R.id.btnVistaDeudas);
+            toggle.addOnButtonCheckedListener((grupo, id, marcado) -> {
+                if (marcado) mostrarVista(id == R.id.btnVistaHistorial);
+            });
+        }
+
         cargarDeudasGuardadas();
 
-        FloatingActionButton fabAgregar = view.findViewById(R.id.fabAgregarDeuda);
+        fabAgregar = view.findViewById(R.id.fabAgregarDeuda);
         if (fabAgregar != null) {
             fabAgregar.setOnClickListener(v -> mostrarDialogoFormulario(-1));
         }
@@ -96,12 +120,138 @@ public class SettingsFragment extends Fragment {
 
     private void cargarDeudasGuardadas() {
         if (getContext() == null) return;
-        Repositorio.obtener(getContext()).cargarDeudas(deudas -> {
+        Repositorio.obtener(getContext()).cargarTodo(datos -> {
             if (!isAdded()) return; // la pantalla ya se cerró
             listaDeudas.clear();
-            listaDeudas.addAll(deudas);
+            listaDeudas.addAll(datos.deudas);
+            listaPagos.clear();
+            listaPagos.addAll(datos.pagos);
             if (adaptador != null) adaptador.notifyDataSetChanged();
+            renderizarHistorial();
         });
+    }
+
+    private void mostrarVista(boolean historial) {
+        if (rvDeudas != null) rvDeudas.setVisibility(historial ? View.GONE : View.VISIBLE);
+        if (scrollHistorial != null) scrollHistorial.setVisibility(historial ? View.VISIBLE : View.GONE);
+        if (fabAgregar != null) {
+            if (historial) fabAgregar.hide(); else fabAgregar.show();
+        }
+        if (historial) renderizarHistorial();
+    }
+
+    private Deuda deudaPorId(long id) {
+        for (Deuda d : listaDeudas) if (d.getId() == id) return d;
+        return null;
+    }
+
+    private List<Pago> pagosDe(long deudaId) {
+        List<Pago> res = new ArrayList<>();
+        for (Pago p : listaPagos) if (p.getDeudaId() == deudaId) res.add(p);
+        return res;
+    }
+
+    /** Mantiene la lista global ordenada: más recientes primero. */
+    private void ordenarPagos() {
+        java.util.Collections.sort(listaPagos, (a, b) -> Long.compare(b.getFechaMillis(), a.getFechaMillis()));
+    }
+
+    private void refrescarTodo() {
+        ordenarPagos();
+        if (adaptador != null) adaptador.notifyDataSetChanged();
+        renderizarHistorial();
+    }
+
+    private static String mayuscula(String t) {
+        return t.isEmpty() ? t : Character.toUpperCase(t.charAt(0)) + t.substring(1);
+    }
+
+    // Historial agrupado por mes y, dentro, por día
+    private void renderizarHistorial() {
+        if (contenedorHistorial == null || getContext() == null) return;
+        contenedorHistorial.removeAllViews();
+        float dp = getResources().getDisplayMetrics().density;
+
+        if (listaPagos.isEmpty()) {
+            TextView vacio = new TextView(getContext());
+            vacio.setText("Aún no hay pagos registrados.\nLos pagos que confirmes aparecerán aquí.");
+            vacio.setTextColor(Color.parseColor("#8E8E93"));
+            vacio.setTextSize(14);
+            vacio.setPadding((int) (16 * dp), (int) (24 * dp), (int) (16 * dp), 0);
+            contenedorHistorial.addView(vacio);
+            return;
+        }
+
+        Locale es = new Locale("es", "ES");
+        SimpleDateFormat claveMes = new SimpleDateFormat("yyyy-MM", Locale.US);
+        SimpleDateFormat nombreMes = new SimpleDateFormat("MMMM yyyy", es);
+        SimpleDateFormat claveDia = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        SimpleDateFormat nombreDia = new SimpleDateFormat("EEE d MMM", es);
+
+        int i = 0;
+        while (i < listaPagos.size()) {
+            Date inicio = new Date(listaPagos.get(i).getFechaMillis());
+            String mes = claveMes.format(inicio);
+            int fin = i;
+            double totalMes = 0;
+            while (fin < listaPagos.size()
+                    && claveMes.format(new Date(listaPagos.get(fin).getFechaMillis())).equals(mes)) {
+                totalMes += listaPagos.get(fin).getMonto();
+                fin++;
+            }
+
+            TextView encabezado = new TextView(getContext());
+            encabezado.setText(mayuscula(nombreMes.format(inicio)) + " · pagaste " + TextosDeuda.dinero(totalMes));
+            encabezado.setTextColor(Color.WHITE);
+            encabezado.setTextSize(16);
+            encabezado.setTypeface(null, android.graphics.Typeface.BOLD);
+            encabezado.setPadding((int) (16 * dp), (int) (20 * dp), (int) (16 * dp), (int) (4 * dp));
+            contenedorHistorial.addView(encabezado);
+
+            String diaActual = "";
+            for (int k = i; k < fin; k++) {
+                Pago p = listaPagos.get(k);
+                Date f = new Date(p.getFechaMillis());
+                String dia = claveDia.format(f);
+                if (!dia.equals(diaActual)) {
+                    diaActual = dia;
+                    TextView tvDia = new TextView(getContext());
+                    tvDia.setText(mayuscula(nombreDia.format(f)));
+                    tvDia.setTextColor(Color.parseColor("#8E8E93"));
+                    tvDia.setTextSize(12);
+                    tvDia.setPadding((int) (16 * dp), (int) (8 * dp), (int) (16 * dp), (int) (2 * dp));
+                    contenedorHistorial.addView(tvDia);
+                }
+                Deuda d = deudaPorId(p.getDeudaId());
+                TextView fila = new TextView(getContext());
+                fila.setText((d != null ? d.getNombre() : "Deuda eliminada") + "   " + TextosDeuda.dinero(p.getMonto()));
+                fila.setTextColor(Color.parseColor("#F2F2F7"));
+                fila.setTextSize(15);
+                fila.setPadding((int) (24 * dp), (int) (8 * dp), (int) (16 * dp), (int) (8 * dp));
+                fila.setOnClickListener(v -> editarPago(p, null));
+                contenedorHistorial.addView(fila);
+            }
+            i = fin;
+        }
+    }
+
+    /** Edita o deshace un pago. alCambiar (opcional) se ejecuta después de cualquier cambio. */
+    private void editarPago(Pago pago, Runnable alCambiar) {
+        if (getContext() == null) return;
+        DialogosPago.mostrar(getContext(), "Editar pago", pago.getMonto(), pago.getFechaMillis(), "Guardar",
+                (monto, fecha) -> {
+                    pago.setMonto(monto);
+                    pago.setFechaMillis(fecha);
+                    repositorio().actualizarPago(pago);
+                    refrescarTodo();
+                    if (alCambiar != null) alCambiar.run();
+                },
+                () -> {
+                    listaPagos.remove(pago);
+                    repositorio().eliminarPago(pago);
+                    refrescarTodo();
+                    if (alCambiar != null) alCambiar.run();
+                });
     }
 
     private Repositorio repositorio() {
@@ -128,6 +278,7 @@ public class SettingsFragment extends Fragment {
         TextInputLayout layoutCuota = dialogView.findViewById(R.id.layoutCuota);
         TextInputEditText etMontoTotal = dialogView.findViewById(R.id.etMontoTotal);
         TextInputEditText etCuotaMensual = dialogView.findViewById(R.id.etCuotaMensual);
+        TextInputEditText etYaPagado = dialogView.findViewById(R.id.etYaPagado);
         TextInputEditText etTiempoPlazo = dialogView.findViewById(R.id.etTiempoPlazo);
         Spinner spUnidad = dialogView.findViewById(R.id.spUnidadTiempo);
         SwitchMaterial swInteres = dialogView.findViewById(R.id.swAplicaInteres);
@@ -209,6 +360,9 @@ public class SettingsFragment extends Fragment {
             if (etCuotaMensual != null && !d.esPagoUnico() && d.getCuotaMensual() > 0) {
                 etCuotaMensual.setText(String.format(Locale.US, "%.2f", d.getCuotaMensual()));
             }
+            if (etYaPagado != null && d.getYaPagadoInicial() > 0) {
+                etYaPagado.setText(String.format(Locale.US, "%.2f", d.getYaPagadoInicial()));
+            }
             if (etTiempoPlazo != null) etTiempoPlazo.setText(String.valueOf(d.getTiempoPlazo()));
             if (etTasaInteres != null) etTasaInteres.setText(String.valueOf(d.getTasaInteresAnual()));
             if (etDescripcion != null) etDescripcion.setText(d.getDescripcion());
@@ -244,6 +398,8 @@ public class SettingsFragment extends Fragment {
 
                 double montoNum = CalculoDeuda.parsearMonto(monto);
                 double cuotaNum = CalculoDeuda.parsearMonto(cuota);
+                String yaPagadoStr = etYaPagado != null && etYaPagado.getText() != null ? etYaPagado.getText().toString().trim() : "";
+                double yaPagadoNum = yaPagadoStr.isEmpty() ? 0.0 : CalculoDeuda.parsearMonto(yaPagadoStr);
                 int plazo;
                 try {
                     plazo = Integer.parseInt(plazoStr);
@@ -258,6 +414,10 @@ public class SettingsFragment extends Fragment {
                     Toast.makeText(getContext(), pagoUnico
                             ? "Completa nombre, monto y plazo (mayores a 0)"
                             : "Completa nombre, monto, cuota y plazo (mayores a 0)", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (yaPagadoNum < 0 || yaPagadoNum > montoNum) {
+                    Toast.makeText(getContext(), "Lo ya pagado no puede ser mayor al monto de la deuda", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 if (!pagoUnico && cuotaNum > montoNum) {
@@ -283,13 +443,15 @@ public class SettingsFragment extends Fragment {
                     d.setCuotaMensual(cuotaFinal);
                     d.setDescripcion(desc);
                     d.setModoPago(modoPago);
+                    d.setYaPagadoInicial(yaPagadoNum);
 
                     repositorio().actualizarDeuda(d);
-                    if (adaptador != null) adaptador.notifyItemChanged(posicion);
+                    refrescarTodo();
                     Toast.makeText(getContext(), "Deuda actualizada", Toast.LENGTH_SHORT).show();
                 } else {
                     Deuda nuevaDeuda = new Deuda(nombre, montoNum, tipoSel, tieneInteres, tasa, plazo, unidadSel, cuotaFinal, desc);
                     nuevaDeuda.setModoPago(modoPago);
+                    nuevaDeuda.setYaPagadoInicial(yaPagadoNum);
                     nuevaDeuda.setFechaCreacionMillis(System.currentTimeMillis());
                     listaDeudas.add(0, nuevaDeuda);
                     repositorio().insertarDeuda(nuevaDeuda);
@@ -335,14 +497,19 @@ public class SettingsFragment extends Fragment {
         ImageButton btnEditar = dialogView.findViewById(R.id.btnEditarIcon);
         ImageButton btnEliminar = dialogView.findViewById(R.id.btnEliminarIcon);
         ImageButton btnCerrar = dialogView.findViewById(R.id.btnCerrarIcon);
+        TextView tvResumenPagos = dialogView.findViewById(R.id.tvResumenPagos);
+        LinearLayout contenedorPagos = dialogView.findViewById(R.id.contenedorPagosDeuda);
+        MaterialButton btnRegistrarPago = dialogView.findViewById(R.id.btnRegistrarPago);
 
         // Asignación de datos calculando el saldo restante actual
-        double montoRestante = CalculoDeuda.saldoRestante(deuda);
+        long ahora = System.currentTimeMillis();
+        EstadoDeuda estado = EstadoDeuda.de(deuda, pagosDe(deuda.getId()), ahora);
+        double montoRestante = estado.saldo();
 
         if (tvTipoBadge != null) tvTipoBadge.setText(deuda.getTipoDeuda().toUpperCase());
         if (tvNombre != null) tvNombre.setText(deuda.getNombre());
         if (tvMonto != null) {
-            tvMonto.setText(String.format(Locale.US, "- $%,.2f", montoRestante));
+            tvMonto.setText(estado.saldada() ? "Saldada" : String.format(Locale.US, "- $%,.2f", montoRestante));
         }
 
         if (tvCuota != null) {
@@ -382,6 +549,65 @@ public class SettingsFragment extends Fragment {
             tvDesc.setText((desc != null && !desc.trim().isEmpty()) ? desc : "Sin notas adicionales.");
         }
 
+        // Sección de pagos: se vuelve a dibujar cada vez que cambia algo
+        Runnable[] redibujar = new Runnable[1];
+        redibujar[0] = () -> {
+            EstadoDeuda e = EstadoDeuda.de(deuda, pagosDe(deuda.getId()), System.currentTimeMillis());
+            if (tvMonto != null) {
+                tvMonto.setText(e.saldada() ? "Saldada" : String.format(Locale.US, "- $%,.2f", e.saldo()));
+            }
+            if (tvResumenPagos != null) {
+                String sig;
+                if (e.saldada()) {
+                    sig = "Deuda saldada";
+                } else if (e.proximaCuota() != null) {
+                    sig = "Próxima: " + TextosDeuda.dinero(e.proximaCuota().montoPendiente)
+                            + " el " + TextosDeuda.fecha(e.proximaCuota().fechaVencimiento);
+                } else {
+                    sig = "";
+                }
+                tvResumenPagos.setText("Pagado: " + TextosDeuda.dinero(e.totalPagado())
+                        + " · Saldo: " + TextosDeuda.dinero(e.saldo()) + (sig.isEmpty() ? "" : "\n" + sig));
+            }
+            if (contenedorPagos != null) {
+                contenedorPagos.removeAllViews();
+                List<Pago> propios = pagosDe(deuda.getId());
+                if (propios.isEmpty()) {
+                    TextView vacio = new TextView(getContext());
+                    vacio.setText("Sin pagos registrados");
+                    vacio.setTextColor(Color.parseColor("#8E8E93"));
+                    vacio.setTextSize(13);
+                    contenedorPagos.addView(vacio);
+                }
+                for (Pago p : propios) {
+                    TextView fila = new TextView(getContext());
+                    fila.setText(TextosDeuda.fecha(p.getFechaMillis()) + "   " + TextosDeuda.dinero(p.getMonto()) + "   ✎");
+                    fila.setTextColor(Color.parseColor("#F2F2F7"));
+                    fila.setTextSize(14);
+                    fila.setPadding(0, 10, 0, 10);
+                    fila.setOnClickListener(v -> editarPago(p, redibujar[0]));
+                    contenedorPagos.addView(fila);
+                }
+            }
+            if (btnRegistrarPago != null) btnRegistrarPago.setEnabled(!e.saldada());
+        };
+        redibujar[0].run();
+
+        if (btnRegistrarPago != null) {
+            btnRegistrarPago.setOnClickListener(v -> {
+                EstadoDeuda e = EstadoDeuda.de(deuda, pagosDe(deuda.getId()), System.currentTimeMillis());
+                double sugerido = e.proximaCuota() != null ? e.proximaCuota().montoPendiente : e.saldo();
+                DialogosPago.mostrar(getContext(), "Registrar pago", sugerido, System.currentTimeMillis(),
+                        "Registrar", (monto, fecha) -> {
+                            Pago nuevo = new Pago(deuda.getId(), monto, fecha);
+                            listaPagos.add(nuevo);
+                            repositorio().insertarPago(nuevo);
+                            refrescarTodo();
+                            redibujar[0].run();
+                        }, null);
+            });
+        }
+
         // Eventos de los botones de acción
         if (btnCerrar != null) {
             btnCerrar.setOnClickListener(v -> dialog.dismiss());
@@ -395,16 +621,19 @@ public class SettingsFragment extends Fragment {
         }
 
         if (btnEliminar != null) {
-            btnEliminar.setOnClickListener(v -> {
-                Deuda eliminada = listaDeudas.remove(posicion);
-                repositorio().eliminarDeuda(eliminada);
-                if (adaptador != null) {
-                    adaptador.notifyItemRemoved(posicion);
-                    adaptador.notifyItemRangeChanged(posicion, listaDeudas.size());
-                }
-                Toast.makeText(getContext(), "Deuda eliminada", Toast.LENGTH_SHORT).show();
-                dialog.dismiss();
-            });
+            btnEliminar.setOnClickListener(v -> new AlertDialog.Builder(getContext())
+                    .setTitle("¿Eliminar deuda?")
+                    .setMessage("Se borrará \"" + deuda.getNombre() + "\" junto con su historial de pagos. No se puede deshacer.")
+                    .setNegativeButton("Cancelar", null)
+                    .setPositiveButton("Eliminar", (dlg, w) -> {
+                        listaDeudas.remove(deuda);
+                        listaPagos.removeAll(pagosDe(deuda.getId()));
+                        repositorio().eliminarDeuda(deuda);
+                        refrescarTodo();
+                        Toast.makeText(getContext(), "Deuda eliminada", Toast.LENGTH_SHORT).show();
+                        dialog.dismiss();
+                    })
+                    .show());
         }
 
         dialog.show();

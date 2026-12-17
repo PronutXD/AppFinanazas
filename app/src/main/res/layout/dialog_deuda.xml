@@ -108,6 +108,25 @@
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
+        <!-- Lo que ya se había pagado antes de usar la app -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutYaPagado"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:hint="Ya pagado antes de usar la app (opcional)"
+            app:boxStrokeColor="#961919"
+            app:hintTextColor="#8E8E93">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etYaPagado"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:textColor="#F2F2F7" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <!-- Plazo y Unidad de Tiempo -->
         <LinearLayout
             android:layout_width="match_parent"

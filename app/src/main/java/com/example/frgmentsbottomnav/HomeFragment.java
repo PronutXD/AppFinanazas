@@ -11,21 +11,24 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.example.frgmentsbottomnav.Modelo.Compromiso;
 import com.example.frgmentsbottomnav.Modelo.Deuda;
+import com.example.frgmentsbottomnav.Modelo.Pago;
 import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
 import com.example.frgmentsbottomnav.datos.DatosFinancieros;
 import com.example.frgmentsbottomnav.datos.Repositorio;
-import com.example.frgmentsbottomnav.util.CalculoDeuda;
+import com.example.frgmentsbottomnav.ui.DialogosPago;
+import com.example.frgmentsbottomnav.ui.TextosDeuda;
+import com.example.frgmentsbottomnav.util.EstadoDeuda;
+import com.google.android.material.button.MaterialButton;
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.PercentFormatter;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -43,6 +46,8 @@ public class HomeFragment extends Fragment {
     private TextView txtGastosMonto;
     private PieChart pieChart;
     private LinearLayout contenedorLista;
+    private LinearLayout seccionPorConfirmar;
+    private LinearLayout contenedorPorConfirmar;
 
     public HomeFragment() {
     }
@@ -75,6 +80,8 @@ public class HomeFragment extends Fragment {
         txtGastosMonto = view.findViewById(R.id.txtGastosMonto);
         pieChart = view.findViewById(R.id.chartDesgloseGastos);
         contenedorLista = view.findViewById(R.id.contenedorListaTransferencias);
+        seccionPorConfirmar = view.findViewById(R.id.seccionPorConfirmar);
+        contenedorPorConfirmar = view.findViewById(R.id.contenedorPorConfirmar);
 
         configurarEstiloPieChart();
 
@@ -133,11 +140,16 @@ public class HomeFragment extends Fragment {
             }
         }
 
-        // 3. DEUDAS (RESTA ÚNICAMENTE LO QUE CORRESPONDE PAGAR AHORA)
+        // 3. DEUDAS: lo ya pagado este mes + lo que falta de las cuotas que vencen este mes.
+        // Las cuotas atrasadas no se suman aquí: se avisan aparte en "Pagos por confirmar".
+        long ahora = System.currentTimeMillis();
         double sumaDeudas = 0.0;
         List<Deuda> listaDeudas = datos.deudas;
+        List<EstadoDeuda> estados = new ArrayList<>();
         for (Deuda d : listaDeudas) {
-            sumaDeudas += CalculoDeuda.cuotaVigente(d);
+            EstadoDeuda estado = EstadoDeuda.de(d, datos.pagosDe(d.getId()), ahora);
+            estados.add(estado);
+            sumaDeudas += estado.gastoDelMes();
         }
 
         double totalGastos = sumaGastosFijos + sumaSuscripciones + sumaDeudas;
@@ -154,7 +166,8 @@ public class HomeFragment extends Fragment {
         }
 
         actualizarGraficaPorcentajes(sumaGastosFijos, sumaDeudas, sumaSuscripciones, balanceSobrante);
-        renderizarListaCombinada(listaCompromisos, listaDeudas);
+        renderizarPorConfirmar(listaDeudas, estados);
+        renderizarListaCombinada(listaCompromisos, listaDeudas, estados);
     }
 
     private double calcularIngresoMensual(PerfilConfig perfil) {
@@ -215,7 +228,8 @@ public class HomeFragment extends Fragment {
         pieChart.invalidate();
     }
 
-    private void renderizarListaCombinada(List<Compromiso> compromisos, List<Deuda> deudas) {
+    private void renderizarListaCombinada(List<Compromiso> compromisos, List<Deuda> deudas,
+                                          List<EstadoDeuda> estados) {
         if (contenedorLista == null) return;
 
         contenedorLista.removeAllViews();
@@ -258,8 +272,11 @@ public class HomeFragment extends Fragment {
             contenedorLista.addView(itemView);
         }
 
-        // B) RENDERIZAR DEUDAS
-        for (Deuda d : deudas) {
+        // B) RENDERIZAR DEUDAS (lo que representan este mes)
+        long ahora = System.currentTimeMillis();
+        for (int i = 0; i < deudas.size(); i++) {
+            Deuda d = deudas.get(i);
+            EstadoDeuda estado = estados.get(i);
             View itemView = inflater.inflate(R.layout.item_transferencia, contenedorLista, false);
 
             TextView txtNombre = itemView.findViewById(R.id.txtNombreTransferencia);
@@ -268,32 +285,15 @@ public class HomeFragment extends Fragment {
             TextView txtInicial = itemView.findViewById(R.id.txtInicialIcono);
 
             String nombre = d.getNombre() != null ? d.getNombre() : "Deuda";
-            String tipoDeuda = d.getTipoDeuda() != null ? d.getTipoDeuda() : "Deuda";
-
-            double cuotaMonto = CalculoDeuda.cuotaVigente(d);
+            double gastoDelMes = estado.gastoDelMes();
 
             txtNombre.setText(nombre);
-            txtMonto.setTextColor(Color.parseColor("#FF453A"));
-            txtInicial.setTextColor(Color.parseColor("#FF453A"));
+            txtDetalle.setText(TextosDeuda.descripcion(d, estado, ahora));
+            txtMonto.setText(String.format(Locale.US, "-$ %,.2f", gastoDelMes));
 
-            if (d.esPagoUnico()) {
-                long venc = CalculoDeuda.fechaVencimiento(d);
-                String fechaTxt = venc == Long.MAX_VALUE ? "" : " • vence "
-                        + new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date(venc));
-                txtDetalle.setText("Deuda " + tipoDeuda + " • Pago único" + fechaTxt);
-                if (cuotaMonto > 0) {
-                    txtMonto.setText(String.format(Locale.US, "-$ %,.2f", cuotaMonto));
-                } else if (System.currentTimeMillis() < venc) {
-                    // Aún no vence: se muestra el monto pendiente, pero no resta del balance
-                    txtMonto.setText(String.format(Locale.US, "$ %,.2f", d.getMontoTotal()));
-                    txtMonto.setTextColor(Color.parseColor("#8E8E93"));
-                } else {
-                    txtMonto.setText(String.format(Locale.US, "-$ %,.2f", 0.0));
-                }
-            } else {
-                txtDetalle.setText("Deuda " + tipoDeuda + " • " + d.getTiempoPlazo() + " " + d.getUnidadTiempo());
-                txtMonto.setText(String.format(Locale.US, "-$ %,.2f", cuotaMonto));
-            }
+            int color = gastoDelMes > 0 ? Color.parseColor("#FF453A") : Color.parseColor("#8E8E93");
+            txtMonto.setTextColor(color);
+            txtInicial.setTextColor(color);
 
             if (!nombre.trim().isEmpty()) {
                 txtInicial.setText(nombre.trim().substring(0, 1).toUpperCase());
@@ -301,5 +301,80 @@ public class HomeFragment extends Fragment {
 
             contenedorLista.addView(itemView);
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Pagos por confirmar
+    // ------------------------------------------------------------------
+
+    private void renderizarPorConfirmar(List<Deuda> deudas, List<EstadoDeuda> estados) {
+        if (contenedorPorConfirmar == null || seccionPorConfirmar == null) return;
+        contenedorPorConfirmar.removeAllViews();
+
+        Context context = getContext();
+        if (context == null) return;
+        LayoutInflater inflater = LayoutInflater.from(context);
+
+        int filas = 0;
+        for (int i = 0; i < deudas.size(); i++) {
+            Deuda d = deudas.get(i);
+            EstadoDeuda estado = estados.get(i);
+
+            // Las atrasadas van en una sola fila por deuda (se confirman de la más antigua a la más nueva)
+            List<EstadoDeuda.Cuota> atrasadas = estado.atrasadas();
+            if (!atrasadas.isEmpty()) {
+                agregarFilaPendiente(inflater, d, atrasadas.get(0), atrasadas.size(), estado.totalAtrasado());
+                filas++;
+            }
+            for (EstadoDeuda.Cuota cuota : estado.delMes()) {
+                agregarFilaPendiente(inflater, d, cuota, 0, 0.0);
+                filas++;
+            }
+        }
+        seccionPorConfirmar.setVisibility(filas > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void agregarFilaPendiente(LayoutInflater inflater, Deuda d, EstadoDeuda.Cuota cuota,
+                                      int nAtrasadas, double totalAtrasado) {
+        View fila = inflater.inflate(R.layout.item_pago_pendiente, contenedorPorConfirmar, false);
+
+        TextView txtNombre = fila.findViewById(R.id.txtPendNombre);
+        TextView txtMonto = fila.findViewById(R.id.txtPendMonto);
+        TextView txtDetalle = fila.findViewById(R.id.txtPendDetalle);
+        MaterialButton btnEditar = fila.findViewById(R.id.btnPendEditar);
+        MaterialButton btnConfirmar = fila.findViewById(R.id.btnPendConfirmar);
+
+        String nombre = d.getNombre() != null ? d.getNombre() : "Deuda";
+        String prefijo = d.esPagoUnico() ? "Pago único • " : "";
+
+        txtNombre.setText(nombre);
+        txtMonto.setText(TextosDeuda.dinero(cuota.montoPendiente));
+
+        if (nAtrasadas > 0) {
+            String que = d.esPagoUnico() ? "Pago atrasado"
+                    : nAtrasadas + (nAtrasadas == 1 ? " cuota atrasada" : " cuotas atrasadas");
+            txtDetalle.setText("⚠️ " + que + " • total " + TextosDeuda.dinero(totalAtrasado)
+                    + " • la más antigua venció " + TextosDeuda.fecha(cuota.fechaVencimiento));
+            txtDetalle.setTextColor(Color.parseColor("#FF453A"));
+        } else {
+            txtDetalle.setText(prefijo + "Vence " + TextosDeuda.fecha(cuota.fechaVencimiento)
+                    + (cuota.esParcial() ? " • falta parte del pago" : ""));
+        }
+
+        btnConfirmar.setOnClickListener(v -> registrarPago(d, cuota.montoPendiente, System.currentTimeMillis()));
+        btnEditar.setOnClickListener(v -> DialogosPago.mostrar(
+                requireContext(), "Pago de " + nombre, cuota.montoPendiente, System.currentTimeMillis(),
+                "Guardar", (monto, fecha) -> registrarPago(d, monto, fecha), null));
+
+        contenedorPorConfirmar.addView(fila);
+    }
+
+    private void registrarPago(Deuda d, double monto, long fechaMillis) {
+        Context context = getContext();
+        if (context == null) return;
+        Repositorio.obtener(context).insertarPago(new Pago(d.getId(), monto, fechaMillis));
+        Toast.makeText(context, "Pago registrado", Toast.LENGTH_SHORT).show();
+        // La lectura se encola después del guardado, así que ya incluye este pago
+        cargarYProcesarDatosFinancieros();
     }
 }

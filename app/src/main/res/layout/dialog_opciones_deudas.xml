@@ -222,4 +222,45 @@
         android:textColor="#C7C7CC"
         android:textSize="13sp" />
 
+    <!-- Sección de pagos -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="4dp"
+        android:text="Pagos"
+        android:textColor="#8E8E93"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/tvResumenPagos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Pagado: $0.00"
+        android:textColor="#F2F2F7"
+        android:textSize="13sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:layout_marginTop="8dp"
+        android:background="#2C2C2E">
+
+        <LinearLayout
+            android:id="@+id/contenedorPagosDeuda"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="8dp" />
+    </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRegistrarPago"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:backgroundTint="#961919"
+        android:text="Registrar pago"
+        android:textColor="#F2F2F7" />
+
 </LinearLayout>
