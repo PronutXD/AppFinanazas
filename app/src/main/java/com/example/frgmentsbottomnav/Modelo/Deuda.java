@@ -30,6 +30,17 @@ public class Deuda {
     @ColumnInfo(defaultValue = "0")
     private double yaPagadoInicial;
 
+    // Día del mes en que se cobra la cuota: 0 = el mismo día en que se registró (deudas antiguas),
+    // 1..31 = día fijo, DIA_FIN_DE_MES = último día de cada mes.
+    public static final int DIA_FIN_DE_MES = 99;
+    @ColumnInfo(defaultValue = "0")
+    private int diaCobro;
+
+    // Cuotas completas que ya estaban cubiertas por "yaPagadoInicial" al registrar la deuda.
+    // Corren el calendario: la primera cuota pendiente se cobra en el próximo cobro del banco.
+    @ColumnInfo(defaultValue = "0")
+    private int cuotasCubiertas;
+
     // Constructor que usa Room para leer filas de la base de datos
     public Deuda() {
         this.modoPago = MODO_CUOTAS;
@@ -83,6 +94,12 @@ public class Deuda {
 
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+
+    public int getDiaCobro() { return diaCobro; }
+    public void setDiaCobro(int diaCobro) { this.diaCobro = diaCobro; }
+
+    public int getCuotasCubiertas() { return cuotasCubiertas; }
+    public void setCuotasCubiertas(int cuotasCubiertas) { this.cuotasCubiertas = cuotasCubiertas; }
 
     public double getYaPagadoInicial() { return yaPagadoInicial; }
     public void setYaPagadoInicial(double yaPagadoInicial) { this.yaPagadoInicial = yaPagadoInicial; }

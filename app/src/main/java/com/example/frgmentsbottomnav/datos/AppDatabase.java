@@ -18,7 +18,7 @@ import com.example.frgmentsbottomnav.util.CalculoDeuda;
 
 @Database(
         entities = {Deuda.class, Compromiso.class, PerfilConfig.class, Pago.class},
-        version = 2,
+        version = 3,
         exportSchema = true
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -79,13 +79,22 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /** v3: día de cobro y cuotas ya cubiertas al registrar (calendario de cuotas por día de cobro). */
+    static final Migration MIGRACION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE deudas ADD COLUMN diaCobro INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE deudas ADD COLUMN cuotasCubiertas INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     public static AppDatabase obtener(Context context) {
         if (instancia == null) {
             synchronized (AppDatabase.class) {
                 if (instancia == null) {
                     instancia = Room.databaseBuilder(
                                     context.getApplicationContext(), AppDatabase.class, NOMBRE_BD)
-                            .addMigrations(MIGRACION_1_2)
+                            .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
                             .build();
                 }
             }

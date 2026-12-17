@@ -279,6 +279,8 @@ public class SettingsFragment extends Fragment {
         TextInputEditText etMontoTotal = dialogView.findViewById(R.id.etMontoTotal);
         TextInputEditText etCuotaMensual = dialogView.findViewById(R.id.etCuotaMensual);
         TextInputEditText etYaPagado = dialogView.findViewById(R.id.etYaPagado);
+        TextInputLayout layoutDiaCobro = dialogView.findViewById(R.id.layoutDiaCobro);
+        TextInputEditText etDiaCobro = dialogView.findViewById(R.id.etDiaCobro);
         TextInputEditText etTiempoPlazo = dialogView.findViewById(R.id.etTiempoPlazo);
         Spinner spUnidad = dialogView.findViewById(R.id.spUnidadTiempo);
         SwitchMaterial swInteres = dialogView.findViewById(R.id.swAplicaInteres);
@@ -307,6 +309,7 @@ public class SettingsFragment extends Fragment {
             boolean pagoUnico = esPersonal && spModoPago != null && spModoPago.getSelectedItemPosition() == 0;
             if (spModoPago != null) spModoPago.setVisibility(esPersonal ? View.VISIBLE : View.GONE);
             if (layoutCuota != null) layoutCuota.setVisibility(pagoUnico ? View.GONE : View.VISIBLE);
+            if (layoutDiaCobro != null) layoutDiaCobro.setVisibility(pagoUnico ? View.GONE : View.VISIBLE);
             // El interés solo aplica cuando se paga en cuotas
             if (swInteres != null) swInteres.setVisibility(pagoUnico ? View.GONE : View.VISIBLE);
             if (layoutInteres != null) {
@@ -362,6 +365,9 @@ public class SettingsFragment extends Fragment {
             }
             if (etYaPagado != null && d.getYaPagadoInicial() > 0) {
                 etYaPagado.setText(String.format(Locale.US, "%.2f", d.getYaPagadoInicial()));
+            }
+            if (etDiaCobro != null && d.getDiaCobro() > 0 && d.getDiaCobro() < Deuda.DIA_FIN_DE_MES) {
+                etDiaCobro.setText(String.valueOf(d.getDiaCobro()));
             }
             if (etTiempoPlazo != null) etTiempoPlazo.setText(String.valueOf(d.getTiempoPlazo()));
             if (etTasaInteres != null) etTasaInteres.setText(String.valueOf(d.getTasaInteresAnual()));
@@ -420,6 +426,24 @@ public class SettingsFragment extends Fragment {
                     Toast.makeText(getContext(), "Lo ya pagado no puede ser mayor al monto de la deuda", Toast.LENGTH_SHORT).show();
                     return;
                 }
+                String diaStr = etDiaCobro != null && etDiaCobro.getText() != null ? etDiaCobro.getText().toString().trim() : "";
+                int diaCobro;
+                if (pagoUnico) {
+                    diaCobro = 0;
+                } else if (diaStr.isEmpty()) {
+                    // Vacío: bancarias a fin de mes; personales en cuotas, el día en que se registró
+                    diaCobro = "Bancaria".equals(tipoSel) ? Deuda.DIA_FIN_DE_MES : 0;
+                } else {
+                    try {
+                        diaCobro = Integer.parseInt(diaStr);
+                    } catch (NumberFormatException e) {
+                        diaCobro = -1;
+                    }
+                    if (diaCobro < 1 || diaCobro > 31) {
+                        Toast.makeText(getContext(), "El día de cobro debe estar entre 1 y 31", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                }
                 if (!pagoUnico && cuotaNum > montoNum) {
                     Toast.makeText(getContext(), "La cuota no puede ser mayor al monto de la deuda", Toast.LENGTH_SHORT).show();
                     return;
@@ -444,6 +468,8 @@ public class SettingsFragment extends Fragment {
                     d.setDescripcion(desc);
                     d.setModoPago(modoPago);
                     d.setYaPagadoInicial(yaPagadoNum);
+                    d.setDiaCobro(diaCobro);
+                    d.setCuotasCubiertas(diaCobro != 0 && !pagoUnico ? CalculoDeuda.cuotasCubiertas(yaPagadoNum, cuotaFinal) : 0);
 
                     repositorio().actualizarDeuda(d);
                     refrescarTodo();
@@ -452,6 +478,8 @@ public class SettingsFragment extends Fragment {
                     Deuda nuevaDeuda = new Deuda(nombre, montoNum, tipoSel, tieneInteres, tasa, plazo, unidadSel, cuotaFinal, desc);
                     nuevaDeuda.setModoPago(modoPago);
                     nuevaDeuda.setYaPagadoInicial(yaPagadoNum);
+                    nuevaDeuda.setDiaCobro(diaCobro);
+                    nuevaDeuda.setCuotasCubiertas(diaCobro != 0 && !pagoUnico ? CalculoDeuda.cuotasCubiertas(yaPagadoNum, cuotaFinal) : 0);
                     nuevaDeuda.setFechaCreacionMillis(System.currentTimeMillis());
                     listaDeudas.add(0, nuevaDeuda);
                     repositorio().insertarDeuda(nuevaDeuda);

@@ -146,9 +146,56 @@ public final class CalculoDeuda {
                 && d.getTiempoPlazo() > 0)) {
             return fechaVencimiento(d);
         }
+        if (d.getDiaCobro() != 0) {
+            // Calendario por día de cobro: la primera cuota pendiente cae en el próximo cobro
+            // y las ya cubiertas por "yaPagadoInicial" no corren las fechas.
+            int j = k - Math.max(0, d.getCuotasCubiertas()); // j = 1 es el próximo cobro
+            return fechaDeCobro(d.getFechaCreacionMillis(), d.getDiaCobro(), j - 1);
+        }
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(d.getFechaCreacionMillis());
         c.add(Calendar.MONTH, k);
+        return c.getTimeInMillis();
+    }
+
+    /** Cuotas completas que cubre lo ya pagado (con tolerancia de redondeo). */
+    public static int cuotasCubiertas(double yaPagado, double cuota) {
+        if (cuota <= 0.005 || yaPagado <= 0) return 0;
+        return (int) Math.floor((yaPagado + 0.005) / cuota);
+    }
+
+    /**
+     * Primer cobro en o después de {@code desde} para el día indicado, más {@code mesesExtra} meses.
+     * dia = Deuda.DIA_FIN_DE_MES → último día del mes; un día que el mes no tiene (31 en febrero)
+     * se recorta al último día de ese mes.
+     */
+    public static long fechaDeCobro(long desde, int dia, int mesesExtra) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(desde);
+        c.set(Calendar.HOUR_OF_DAY, 12);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        c.set(Calendar.DAY_OF_MONTH, 1);
+        Calendar ref = Calendar.getInstance();
+        ref.setTimeInMillis(desde);
+        ref.set(Calendar.HOUR_OF_DAY, 0);
+        ref.set(Calendar.MINUTE, 0);
+        ref.set(Calendar.SECOND, 0);
+        ref.set(Calendar.MILLISECOND, 0);
+        long inicioDia = ref.getTimeInMillis();
+
+        // ¿El cobro de este mismo mes todavía no pasó (o es hoy)?
+        if (cobroDelMes(c, dia) < inicioDia) c.add(Calendar.MONTH, 1);
+        c.set(Calendar.DAY_OF_MONTH, 1);
+        c.add(Calendar.MONTH, mesesExtra);
+        return cobroDelMes(c, dia);
+    }
+
+    private static long cobroDelMes(Calendar mes, int dia) {
+        Calendar c = (Calendar) mes.clone();
+        int max = c.getActualMaximum(Calendar.DAY_OF_MONTH);
+        c.set(Calendar.DAY_OF_MONTH, dia >= Deuda.DIA_FIN_DE_MES ? max : Math.min(Math.max(dia, 1), max));
         return c.getTimeInMillis();
     }
 
