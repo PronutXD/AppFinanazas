@@ -260,14 +260,14 @@ public class SettingsFragment extends Fragment {
 
         TextView tvMonto = new TextView(getContext());
         tvMonto.setText(monto);
-        tvMonto.setTextColor(Color.parseColor("#FF453A"));
+        tvMonto.setTextColor(Color.parseColor("#F2F2F7"));
         tvMonto.setTextSize(15);
         tvMonto.setTypeface(null, android.graphics.Typeface.BOLD);
         fila.addView(tvMonto);
 
         TextView lapiz = new TextView(getContext());
         lapiz.setText("  ✎");
-        lapiz.setTextColor(Color.parseColor("#FF6961"));
+        lapiz.setTextColor(Color.parseColor("#8E8E93"));
         lapiz.setTextSize(16);
         fila.addView(lapiz);
 

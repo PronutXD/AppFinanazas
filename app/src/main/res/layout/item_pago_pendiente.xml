@@ -29,7 +29,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="$ 0.00"
-            android:textColor="#FF453A"
+            android:textColor="#F2F2F7"
             android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -57,7 +57,7 @@
             android:layout_height="wrap_content"
             android:text="Editar"
             android:textColor="#F2F2F7"
-            app:strokeColor="#961919"
+            app:strokeColor="#636366"
             app:strokeWidth="1dp" />
 
         <com.google.android.material.button.MaterialButton

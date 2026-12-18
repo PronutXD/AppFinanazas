@@ -51,7 +51,7 @@ public final class DialogosPago {
         b.setText(texto);
         b.setAllCaps(false);
         b.setTextColor(colorTexto);
-        b.setStrokeColor(android.content.res.ColorStateList.valueOf(Color.parseColor("#961919")));
+        b.setStrokeColor(android.content.res.ColorStateList.valueOf(Color.parseColor(colorTexto == Color.parseColor("#FF6961") ? "#961919" : "#636366")));
         b.setStrokeWidth(dp(ctx, 1));
         return b;
     }
