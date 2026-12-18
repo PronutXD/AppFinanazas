@@ -291,9 +291,8 @@ public class HomeFragment extends Fragment {
             txtDetalle.setText(TextosDeuda.descripcion(d, estado, ahora));
             txtMonto.setText(String.format(Locale.US, "-$ %,.2f", gastoDelMes));
 
-            // Rojo solo si hay algo atrasado o por vencer en 7 días; si no, blanco (o gris sin pendientes)
-            int color = TextosDeuda.esUrgente(estado, ahora) ? Color.parseColor("#FF453A")
-                    : gastoDelMes > 0 ? Color.parseColor("#F2F2F7") : Color.parseColor("#8E8E93");
+            // Rojo (como los demás gastos); gris si este mes no hay nada que pagar
+            int color = gastoDelMes > 0 ? Color.parseColor("#FF453A") : Color.parseColor("#8E8E93");
             txtMonto.setTextColor(color);
             txtInicial.setTextColor(color);
 

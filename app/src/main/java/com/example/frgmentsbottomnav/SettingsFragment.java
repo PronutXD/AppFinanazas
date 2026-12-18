@@ -260,7 +260,7 @@ public class SettingsFragment extends Fragment {
 
         TextView tvMonto = new TextView(getContext());
         tvMonto.setText(monto);
-        tvMonto.setTextColor(Color.WHITE);
+        tvMonto.setTextColor(Color.parseColor("#FF453A"));
         tvMonto.setTextSize(15);
         tvMonto.setTypeface(null, android.graphics.Typeface.BOLD);
         fila.addView(tvMonto);
