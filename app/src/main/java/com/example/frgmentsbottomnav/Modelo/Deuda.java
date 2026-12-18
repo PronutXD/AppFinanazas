@@ -36,8 +36,7 @@ public class Deuda {
     @ColumnInfo(defaultValue = "0")
     private int diaCobro;
 
-    // Cuotas completas que ya estaban cubiertas por "yaPagadoInicial" al registrar la deuda.
-    // Corren el calendario: la primera cuota pendiente se cobra en el próximo cobro del banco.
+    // En desuso (siempre 0): se dejó en la base de datos v3; ya no se necesita.
     @ColumnInfo(defaultValue = "0")
     private int cuotasCubiertas;
 

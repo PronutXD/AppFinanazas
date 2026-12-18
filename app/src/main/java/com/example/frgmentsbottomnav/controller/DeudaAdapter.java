@@ -78,7 +78,7 @@ public class DeudaAdapter extends RecyclerView.Adapter<DeudaAdapter.DeudaViewHol
             colorPrincipal = Color.parseColor("#FF453A"); // rojo urgente
             colorDetalle = Color.parseColor("#FF453A");
         } else {
-            colorPrincipal = Color.parseColor("#961919"); // rojo base
+            colorPrincipal = Color.parseColor("#F2F2F7"); // normal: blanco (el rojo se reserva a lo urgente)
             colorDetalle = Color.parseColor("#8E8E93");   // gris secundario
         }
         holder.txtMonto.setTextColor(colorPrincipal);

@@ -82,7 +82,7 @@ public class EstadoDeudaTest {
         assertEquals(0, e.atrasadas().size());
         assertEquals(6000.0, e.saldo(), DELTA);
         assertEquals(200.0, e.pendienteDelMes(), DELTA);
-        assertEquals(11, e.proximaCuota().numero);
+        assertEquals(1, e.proximaCuota().numero); // cuota 1 de lo que falta (fecha: la 11 del calendario original)
     }
 
     @Test
@@ -95,7 +95,7 @@ public class EstadoDeudaTest {
         assertEquals(200.0, e.pagadoEnElMes(), DELTA);
         assertEquals(200.0, e.gastoDelMes(), DELTA);   // el gasto del mes se mantiene
         assertEquals(5800.0, e.saldo(), DELTA);
-        assertEquals(12, e.proximaCuota().numero);     // la siguiente vence en enero
+        assertEquals(2, e.proximaCuota().numero);      // la siguiente vence en enero
     }
 
     @Test
@@ -104,8 +104,8 @@ public class EstadoDeudaTest {
         d.setYaPagadoInicial(2000);
         EstadoDeuda.Cuota prox = EstadoDeuda.de(d, pagos(fecha(2026, 12, 16), 500), HOY).proximaCuota();
 
-        // 2,500 pagados: cubre hasta la cuota 12 (2,400) y 100 de la 13
-        assertEquals(13, prox.numero);
+        // 500 pagados sobre 6,000 por repartir: cubre 2 cuotas (400) y 100 de la 3
+        assertEquals(3, prox.numero);
         assertEquals(100.0, prox.montoPendiente, DELTA);
         assertTrue(prox.esParcial());
     }

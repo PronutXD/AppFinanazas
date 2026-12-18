@@ -170,7 +170,7 @@ public final class EstadoDeuda {
     // ------------------------------------------------------------------
 
     private static int calcularCuotasTotales(Deuda d) {
-        double monto = d.getMontoTotal();
+        double monto = d.getMontoTotal() - Math.max(0.0, d.getYaPagadoInicial());
         if (monto <= EPSILON) return 0;
         if (d.esPagoUnico()) return 1;
         double cuota = d.getCuotaMensual();
@@ -182,12 +182,22 @@ public final class EstadoDeuda {
     }
 
     private double cuotaBase() {
-        return deuda.esPagoUnico() ? deuda.getMontoTotal() : deuda.getCuotaMensual();
+        return deuda.esPagoUnico() ? montoARepartir() : deuda.getCuotaMensual();
+    }
+
+    /**
+     * Lo que queda por repartir en cuotas: el monto menos lo que ya estaba pagado antes de usar la app.
+     * Ese abono previo baja el saldo (no "se come" cuotas sueltas): las cuotas que siguen son completas
+     * y la última es la que sobra.
+     */
+    private double montoARepartir() {
+        return Math.max(0.0, deuda.getMontoTotal() - Math.max(0.0, deuda.getYaPagadoInicial()));
     }
 
     private double acumuladoEsperado(int k) {
-        if (k >= cuotasTotales) return deuda.getMontoTotal();
-        return Math.min(deuda.getMontoTotal(), k * cuotaBase());
+        double base = montoARepartir();
+        if (k >= cuotasTotales) return base;
+        return Math.min(base, k * cuotaBase());
     }
 
     private List<Cuota> calcularPendientes() {
@@ -198,7 +208,8 @@ public final class EstadoDeuda {
             double previo = acumuladoEsperado(k - 1);
             double actual = acumuladoEsperado(k);
             double valorCuota = actual - previo;
-            double faltante = Math.min(valorCuota, Math.max(0.0, actual - totalPagado));
+            double pagosRegistrados = totalPagado - Math.max(0.0, deuda.getYaPagadoInicial());
+            double faltante = Math.min(valorCuota, Math.max(0.0, actual - pagosRegistrados));
             if (faltante <= EPSILON) continue;
 
             long vence = CalculoDeuda.fechaCuota(deuda, k, cuotasTotales);

@@ -3,19 +3,25 @@ package com.example.frgmentsbottomnav.ui;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.example.frgmentsbottomnav.R;
 import com.example.frgmentsbottomnav.util.CalculoDeuda;
+import com.google.android.material.button.MaterialButton;
 
 import java.util.Calendar;
 import java.util.Locale;
 
-/** Diálogo para confirmar, editar o deshacer un pago. */
+/** Diálogos para confirmar, editar o deshacer un pago (con botones y campos bien visibles). */
 public final class DialogosPago {
 
     public interface AlGuardar {
@@ -24,78 +30,178 @@ public final class DialogosPago {
 
     private DialogosPago() {}
 
+    private static int dp(Context ctx, int v) {
+        return (int) (v * ctx.getResources().getDisplayMetrics().density);
+    }
+
+    /** Botón lleno (acción principal). */
+    private static MaterialButton botonLleno(Context ctx, String texto, int color) {
+        MaterialButton b = new MaterialButton(ctx);
+        b.setText(texto);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color));
+        return b;
+    }
+
+    /** Botón con borde (acción secundaria). */
+    private static MaterialButton botonBorde(Context ctx, String texto, int colorTexto) {
+        MaterialButton b = new MaterialButton(ctx, null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        b.setText(texto);
+        b.setAllCaps(false);
+        b.setTextColor(colorTexto);
+        b.setStrokeColor(android.content.res.ColorStateList.valueOf(colorTexto));
+        b.setStrokeWidth(dp(ctx, 1));
+        return b;
+    }
+
+    private static LinearLayout.LayoutParams mitad(Context ctx, boolean ultimo) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        if (!ultimo) p.setMarginEnd(dp(ctx, 8));
+        return p;
+    }
+
+    /** Contenedor oscuro con título; el diálogo usa fondo transparente para mostrar las esquinas. */
+    private static LinearLayout contenedor(Context ctx, String titulo) {
+        LinearLayout c = new LinearLayout(ctx);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackgroundResource(R.drawable.bg_dialogo);
+        c.setPadding(dp(ctx, 20), dp(ctx, 20), dp(ctx, 20), dp(ctx, 16));
+        TextView t = new TextView(ctx);
+        t.setText(titulo);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(18);
+        t.setTypeface(null, Typeface.BOLD);
+        c.addView(t);
+        return c;
+    }
+
+    private static AlertDialog mostrarContenedor(Context ctx, LinearLayout contenido) {
+        AlertDialog d = new AlertDialog.Builder(ctx).setView(contenido).create();
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        d.show();
+        return d;
+    }
+
+    /** Pregunta Sí/No con botones visibles. */
+    public static void confirmar(Context ctx, String titulo, String mensaje, String textoOk, Runnable alConfirmar) {
+        LinearLayout c = contenedor(ctx, titulo);
+        TextView m = new TextView(ctx);
+        m.setText(mensaje);
+        m.setTextColor(Color.parseColor("#D1D1D6"));
+        m.setTextSize(14);
+        m.setPadding(0, dp(ctx, 8), 0, dp(ctx, 16));
+        c.addView(m);
+
+        LinearLayout fila = new LinearLayout(ctx);
+        fila.setOrientation(LinearLayout.HORIZONTAL);
+        MaterialButton cancelar = botonBorde(ctx, "Cancelar", Color.parseColor("#D1D1D6"));
+        MaterialButton ok = botonLleno(ctx, textoOk, Color.parseColor("#C62828"));
+        fila.addView(cancelar, mitad(ctx, false));
+        fila.addView(ok, mitad(ctx, true));
+        c.addView(fila);
+
+        AlertDialog d = mostrarContenedor(ctx, c);
+        cancelar.setOnClickListener(v -> d.dismiss());
+        ok.setOnClickListener(v -> {
+            d.dismiss();
+            alConfirmar.run();
+        });
+    }
+
     /**
      * @param alDeshacer si no es null, aparece el botón "Deshacer pago" (pide confirmación).
      */
     public static void mostrar(Context ctx, String titulo, double montoInicial, long fechaInicial,
                                String textoGuardar, AlGuardar alGuardar, Runnable alDeshacer) {
-        float d = ctx.getResources().getDisplayMetrics().density;
-        int margen = (int) (20 * d);
+        LinearLayout c = contenedor(ctx, titulo);
 
-        LinearLayout contenido = new LinearLayout(ctx);
-        contenido.setOrientation(LinearLayout.VERTICAL);
-        contenido.setPadding(margen, (int) (8 * d), margen, 0);
+        TextView lblMonto = new TextView(ctx);
+        lblMonto.setText("Monto pagado");
+        lblMonto.setTextColor(Color.parseColor("#8E8E93"));
+        lblMonto.setTextSize(12);
+        lblMonto.setPadding(0, dp(ctx, 16), 0, dp(ctx, 4));
+        c.addView(lblMonto);
 
         EditText etMonto = new EditText(ctx);
         etMonto.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        etMonto.setHint("Monto pagado");
+        etMonto.setBackgroundResource(R.drawable.bg_campo);
+        etMonto.setTextColor(Color.WHITE);
+        etMonto.setTextSize(18);
+        etMonto.setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12));
         etMonto.setText(String.format(Locale.US, "%.2f", montoInicial));
         etMonto.setSelectAllOnFocus(true);
-        contenido.addView(etMonto);
+        c.addView(etMonto);
+
+        TextView lblFecha = new TextView(ctx);
+        lblFecha.setText("Fecha del pago");
+        lblFecha.setTextColor(Color.parseColor("#8E8E93"));
+        lblFecha.setTextSize(12);
+        lblFecha.setPadding(0, dp(ctx, 12), 0, dp(ctx, 4));
+        c.addView(lblFecha);
 
         final long[] fecha = {fechaInicial};
         TextView tvFecha = new TextView(ctx);
+        tvFecha.setBackgroundResource(R.drawable.bg_campo);
+        tvFecha.setTextColor(Color.WHITE);
         tvFecha.setTextSize(16);
-        tvFecha.setPadding(0, (int) (16 * d), 0, (int) (8 * d));
-        tvFecha.setText("Fecha: " + TextosDeuda.fecha(fecha[0]) + "  (toca para cambiar)");
+        tvFecha.setGravity(Gravity.CENTER_VERTICAL);
+        tvFecha.setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12));
+        tvFecha.setText(TextosDeuda.fecha(fecha[0]) + "   ▾  cambiar");
         tvFecha.setOnClickListener((View v) -> {
-            Calendar c = Calendar.getInstance();
-            c.setTimeInMillis(fecha[0]);
+            Calendar cal = Calendar.getInstance();
+            cal.setTimeInMillis(fecha[0]);
             DatePickerDialog selector = new DatePickerDialog(ctx, (vista, anio, mes, dia) -> {
                 Calendar elegido = Calendar.getInstance();
                 elegido.set(anio, mes, dia, 12, 0, 0);
                 elegido.set(Calendar.MILLISECOND, 0);
                 fecha[0] = elegido.getTimeInMillis();
-                tvFecha.setText("Fecha: " + TextosDeuda.fecha(fecha[0]) + "  (toca para cambiar)");
-            }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH));
+                tvFecha.setText(TextosDeuda.fecha(fecha[0]) + "   ▾  cambiar");
+            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
             selector.getDatePicker().setMaxDate(System.currentTimeMillis()); // no se paga en el futuro
             selector.show();
         });
-        contenido.addView(tvFecha);
+        c.addView(tvFecha);
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(titulo)
-                .setView(contenido)
-                .setPositiveButton(textoGuardar, null)
-                .setNegativeButton("Cancelar", null);
+        LinearLayout fila = new LinearLayout(ctx);
+        fila.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams pf = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        pf.topMargin = dp(ctx, 20);
+        MaterialButton cancelar = botonBorde(ctx, "Cancelar", Color.parseColor("#D1D1D6"));
+        MaterialButton guardar = botonLleno(ctx, textoGuardar, Color.parseColor("#961919"));
+        fila.addView(cancelar, mitad(ctx, false));
+        fila.addView(guardar, mitad(ctx, true));
+        c.addView(fila, pf);
+
+        MaterialButton deshacer = null;
         if (alDeshacer != null) {
-            builder.setNeutralButton("Deshacer pago", null);
+            deshacer = botonBorde(ctx, "Deshacer este pago", Color.parseColor("#FF6961"));
+            LinearLayout.LayoutParams pd = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            pd.topMargin = dp(ctx, 8);
+            c.addView(deshacer, pd);
         }
 
-        AlertDialog dialogo = builder.create();
-        dialogo.setOnShowListener(x -> {
-            dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                double monto = CalculoDeuda.parsearMonto(etMonto.getText().toString());
-                if (monto <= 0) {
-                    Toast.makeText(ctx, "Escribe un monto mayor a 0", Toast.LENGTH_SHORT).show();
-                    return; // el diálogo se queda abierto
-                }
-                alGuardar.guardar(monto, fecha[0]);
-                dialogo.dismiss();
-            });
-            if (alDeshacer != null) {
-                dialogo.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
-                        new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                                .setTitle("¿Deshacer este pago?")
-                                .setMessage("La cuota volverá a quedar pendiente.")
-                                .setPositiveButton("Deshacer", (dlg, which) -> {
-                                    alDeshacer.run();
-                                    dialogo.dismiss();
-                                })
-                                .setNegativeButton("Cancelar", null)
-                                .show());
+        AlertDialog dialogo = mostrarContenedor(ctx, c);
+        cancelar.setOnClickListener(v -> dialogo.dismiss());
+        guardar.setOnClickListener(v -> {
+            double monto = CalculoDeuda.parsearMonto(etMonto.getText().toString());
+            if (monto <= 0) {
+                Toast.makeText(ctx, "Escribe un monto mayor a 0", Toast.LENGTH_SHORT).show();
+                return; // el diálogo se queda abierto
             }
+            alGuardar.guardar(monto, fecha[0]);
+            dialogo.dismiss();
         });
-        dialogo.show();
+        if (deshacer != null) {
+            deshacer.setOnClickListener(v -> confirmar(ctx, "¿Deshacer este pago?",
+                    "La cuota volverá a quedar pendiente.", "Deshacer", () -> {
+                        alDeshacer.run();
+                        dialogo.dismiss();
+                    }));
+        }
     }
 }

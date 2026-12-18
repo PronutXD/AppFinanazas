@@ -147,14 +147,16 @@ public final class CalculoDeuda {
             return fechaVencimiento(d);
         }
         if (d.getDiaCobro() != 0) {
-            // Calendario por día de cobro: la primera cuota pendiente cae en el próximo cobro
-            // y las ya cubiertas por "yaPagadoInicial" no corren las fechas.
-            int j = k - Math.max(0, d.getCuotasCubiertas()); // j = 1 es el próximo cobro
-            return fechaDeCobro(d.getFechaCreacionMillis(), d.getDiaCobro(), j - 1);
+            // Calendario por día de cobro: la cuota 1 (la primera que falta pagar) cae en el próximo
+            // cobro, aunque ya se hubiera pagado algo antes de registrar la deuda.
+            return fechaDeCobro(d.getFechaCreacionMillis(), d.getDiaCobro(), k - 1);
         }
+        // Calendario antiguo (desde la fecha de registro). Lo ya pagado antes cuenta como cuotas
+        // transcurridas, así las deudas migradas conservan sus fechas.
+        int transcurridas = cuotasCubiertas(d.getYaPagadoInicial(), d.getCuotaMensual());
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(d.getFechaCreacionMillis());
-        c.add(Calendar.MONTH, k);
+        c.add(Calendar.MONTH, k + transcurridas);
         return c.getTimeInMillis();
     }
 
