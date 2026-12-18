@@ -37,7 +37,7 @@
                 android:text="Mis deudas"
                 android:textColor="#F2F2F7"
                 app:backgroundTint="@color/toggle_fondo"
-                app:strokeColor="#3A3A3C" />
+                app:strokeColor="#961919" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnVistaHistorial"
@@ -48,7 +48,7 @@
                 android:text="Historial"
                 android:textColor="#F2F2F7"
                 app:backgroundTint="@color/toggle_fondo"
-                app:strokeColor="#3A3A3C" />
+                app:strokeColor="#961919" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <androidx.recyclerview.widget.RecyclerView

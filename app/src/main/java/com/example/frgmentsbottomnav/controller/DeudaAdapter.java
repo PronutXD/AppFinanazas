@@ -81,6 +81,12 @@ public class DeudaAdapter extends RecyclerView.Adapter<DeudaAdapter.DeudaViewHol
             colorPrincipal = Color.parseColor("#961919"); // rojo base: es dinero que se debe
             colorDetalle = Color.parseColor("#8E8E93");   // gris secundario
         }
+        // Borde rojo fino alrededor de cada deuda (el CardView recorta las esquinas)
+        if (holder.itemView instanceof android.view.ViewGroup
+                && ((android.view.ViewGroup) holder.itemView).getChildCount() > 0) {
+            ((android.view.ViewGroup) holder.itemView).getChildAt(0)
+                    .setBackgroundResource(com.example.frgmentsbottomnav.R.drawable.bg_borde_rojo);
+        }
         holder.txtMonto.setTextColor(colorPrincipal);
         holder.txtInicial.setTextColor(colorPrincipal);
         holder.txtDetalle.setTextColor(colorDetalle);

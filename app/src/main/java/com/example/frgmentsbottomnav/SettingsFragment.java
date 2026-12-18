@@ -215,6 +215,14 @@ public class SettingsFragment extends Fragment {
             encabezado.setPadding((int) (16 * dp), (int) (20 * dp), (int) (16 * dp), (int) (4 * dp));
             contenedorHistorial.addView(encabezado);
 
+            // Línea roja bajo el mes para dar un acento de color
+            View linea = new View(getContext());
+            linea.setBackgroundColor(Color.parseColor("#961919"));
+            LinearLayout.LayoutParams lpLinea = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, (int) (2 * dp));
+            lpLinea.setMargins((int) (16 * dp), 0, (int) (16 * dp), (int) (4 * dp));
+            contenedorHistorial.addView(linea, lpLinea);
+
             String diaActual = "";
             for (int k = i; k < fin; k++) {
                 Pago p = listaPagos.get(k);
