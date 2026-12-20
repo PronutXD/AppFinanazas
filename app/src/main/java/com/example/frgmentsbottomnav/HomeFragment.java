@@ -178,8 +178,8 @@ public class HomeFragment extends Fragment {
         if (txtAhorroMes != null) {
             txtAhorroMes.setText((ahorroMes < 0 ? "Retirado de ahorros este mes: $ " : "Ahorrado este mes: $ ")
                     + String.format(Locale.US, "%,.2f", Math.abs(ahorroMes)));
-            // Texto blanco como el resto de la tarjeta; solo el resplandor cambia (verde / rojo)
-            txtAhorroMes.setShadowLayer(12f, 0f, 0f, Color.parseColor(ahorroMes < 0 ? "#CCFF453A" : "#CC1E7B3A"));
+            // Texto blanco con sombra sólida desplazada (verde / rojo), sin desenfoque
+            txtAhorroMes.setShadowLayer(0.01f, 3f, 3f, Color.parseColor(ahorroMes < 0 ? "#FF453A" : "#1E7B3A"));
         }
 
         actualizarGraficaPorcentajes(sumaGastosFijos, sumaDeudas, sumaSuscripciones, Math.max(0.0, ahorroMes), balanceSobrante);

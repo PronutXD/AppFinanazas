@@ -1,23 +1,29 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="18dp"
-    android:height="18dp"
+    android:width="20dp"
+    android:height="20dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Chanchito: cuerpo con ranura para monedas y ojo recortados -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M4.5,13a7.5,5.5 0,1 0,15 0a7.5,5.5 0,1 0,-15 0zM9.5,9.2h4v1.2h-4zM16.2,11.6a0.8,0.8 0,1 0,1.6 0a0.8,0.8 0,1 0,-1.6 0z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M19,11.5h2a1,1 0,0 1,1 1v1.5a1,1 0,0 1,-1 1h-2z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M13.5,8.8l1.6,-3.4l2.4,3.6z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M7.5,17.5h2v3.2h-2zM14.5,17.5h2v3.2h-2z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M4.9,11.6l-2.6,-1.3l0.7,2.1z" />
+    <!-- Chanchito blanco con sombra verde sólida desplazada (mismo efecto que el texto) -->
+    <group android:translateX="1.2" android:translateY="1.2">
+        <path android:fillColor="#1E7B3A" android:fillType="evenOdd"
+            android:pathData="M4.5,13a7.5,5.5 0,1 0,15 0a7.5,5.5 0,1 0,-15 0zM9.5,9.2h4v1.2h-4zM16.2,11.6a0.8,0.8 0,1 0,1.6 0a0.8,0.8 0,1 0,-1.6 0z" />
+        <path android:fillColor="#1E7B3A"
+            android:pathData="M19,11.5h2a1,1 0,0 1,1 1v1.5a1,1 0,0 1,-1 1h-2z" />
+        <path android:fillColor="#1E7B3A"
+            android:pathData="M13.5,8.8l1.6,-3.4l2.4,3.6z" />
+        <path android:fillColor="#1E7B3A"
+            android:pathData="M7.5,17.5h2v3.2h-2zM14.5,17.5h2v3.2h-2z" />
+        <path android:fillColor="#1E7B3A"
+            android:pathData="M4.9,11.6l-2.6,-1.3l0.7,2.1z" />
+    </group>
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M4.5,13a7.5,5.5 0,1 0,15 0a7.5,5.5 0,1 0,-15 0zM9.5,9.2h4v1.2h-4zM16.2,11.6a0.8,0.8 0,1 0,1.6 0a0.8,0.8 0,1 0,-1.6 0z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M19,11.5h2a1,1 0,0 1,1 1v1.5a1,1 0,0 1,-1 1h-2z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M13.5,8.8l1.6,-3.4l2.4,3.6z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M7.5,17.5h2v3.2h-2zM14.5,17.5h2v3.2h-2z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M4.9,11.6l-2.6,-1.3l0.7,2.1z" />
 </vector>
