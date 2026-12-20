@@ -2,6 +2,7 @@ package com.example.frgmentsbottomnav.datos;
 
 import com.example.frgmentsbottomnav.Modelo.Compromiso;
 import com.example.frgmentsbottomnav.Modelo.Deuda;
+import com.example.frgmentsbottomnav.Modelo.MovimientoAhorro;
 import com.example.frgmentsbottomnav.Modelo.Pago;
 import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
 
@@ -15,13 +16,16 @@ public class DatosFinancieros {
     public final List<Compromiso> compromisos;
     public final List<Deuda> deudas;
     public final List<Pago> pagos; // de todas las deudas, más recientes primero
+    public final List<MovimientoAhorro> ahorros; // aportes y retiros de todas las metas
 
     public DatosFinancieros(PerfilConfig perfil, List<Compromiso> compromisos,
-                            List<Deuda> deudas, List<Pago> pagos) {
+                            List<Deuda> deudas, List<Pago> pagos,
+                            List<MovimientoAhorro> ahorros) {
         this.perfil = perfil;
         this.compromisos = compromisos;
         this.deudas = deudas;
         this.pagos = pagos;
+        this.ahorros = ahorros;
     }
 
     public List<Pago> pagosDe(long deudaId) {

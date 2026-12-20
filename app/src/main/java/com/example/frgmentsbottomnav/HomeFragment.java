@@ -22,6 +22,7 @@ import com.example.frgmentsbottomnav.datos.Repositorio;
 import com.example.frgmentsbottomnav.ui.DialogosPago;
 import com.example.frgmentsbottomnav.ui.TextosDeuda;
 import com.example.frgmentsbottomnav.util.EstadoDeuda;
+import com.example.frgmentsbottomnav.util.ResumenAhorro;
 import com.google.android.material.button.MaterialButton;
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.data.PieData;
@@ -44,6 +45,7 @@ public class HomeFragment extends Fragment {
     private TextView txtBalanceMonto;
     private TextView txtIngresosMonto;
     private TextView txtGastosMonto;
+    private TextView txtFechaRango, txtAhorroMes;
     private PieChart pieChart;
     private LinearLayout contenedorLista;
     private LinearLayout seccionPorConfirmar;
@@ -76,6 +78,8 @@ public class HomeFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
         txtBalanceMonto = view.findViewById(R.id.txtBalanceMonto);
+        txtFechaRango = view.findViewById(R.id.txtFechaRango);
+        txtAhorroMes = view.findViewById(R.id.txtAhorroMes);
         txtIngresosMonto = view.findViewById(R.id.txtIngresosMonto);
         txtGastosMonto = view.findViewById(R.id.txtGastosMonto);
         pieChart = view.findViewById(R.id.chartDesgloseGastos);
@@ -100,7 +104,7 @@ public class HomeFragment extends Fragment {
         pieChart.setUsePercentValues(true);
         pieChart.setDrawHoleEnabled(true);
         pieChart.setHoleColor(Color.TRANSPARENT);
-        pieChart.setCenterText("Desglose de\ngastos");
+        pieChart.setCenterText("Tu ingreso\ndel mes");
         pieChart.setCenterTextColor(Color.parseColor("#F2F2F7"));
         pieChart.setCenterTextSize(14f);
         pieChart.getDescription().setEnabled(false);
@@ -153,7 +157,12 @@ public class HomeFragment extends Fragment {
         }
 
         double totalGastos = sumaGastosFijos + sumaSuscripciones + sumaDeudas;
-        double balanceSobrante = totalIngresoMensual - totalGastos;
+
+        // 4. AHORRO DEL MES: aportes menos retiros de todas las metas (una sola bolsa).
+        // Si en el mes se retiró más de lo aportado, ese dinero vuelve a estar disponible.
+        double ahorroMes = ResumenAhorro.neto(datos.ahorros, ResumenAhorro.inicioDeMes(ahora), Long.MAX_VALUE);
+        double balanceSobrante = totalIngresoMensual - totalGastos - ahorroMes;
+        mostrarRangoDelMes(ahora);
 
         if (txtBalanceMonto != null) {
             txtBalanceMonto.setText(String.format(Locale.US, "$ %,.2f", balanceSobrante));
@@ -165,7 +174,13 @@ public class HomeFragment extends Fragment {
             txtGastosMonto.setText(String.format(Locale.US, "$ %,.2f", totalGastos));
         }
 
-        actualizarGraficaPorcentajes(sumaGastosFijos, sumaDeudas, sumaSuscripciones, balanceSobrante);
+        if (txtAhorroMes != null) {
+            txtAhorroMes.setText((ahorroMes < 0 ? "Retirado de ahorros este mes: $ " : "Ahorrado este mes: $ ")
+                    + String.format(Locale.US, "%,.2f", Math.abs(ahorroMes)));
+            txtAhorroMes.setTextColor(Color.parseColor(ahorroMes < 0 ? "#FF453A" : "#30D158"));
+        }
+
+        actualizarGraficaPorcentajes(sumaGastosFijos, sumaDeudas, sumaSuscripciones, Math.max(0.0, ahorroMes), balanceSobrante);
         renderizarPorConfirmar(listaDeudas, estados);
         renderizarListaCombinada(listaCompromisos, listaDeudas, estados);
     }
@@ -189,7 +204,25 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    private void actualizarGraficaPorcentajes(double gastosFijos, double deudas, double suscripciones, double sobrante) {
+    /** Muestra el mes en curso: "1 dic - 31 dic 2026 · quedan 12 días". */
+    private void mostrarRangoDelMes(long ahora) {
+        if (txtFechaRango == null) return;
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(ahora);
+        int hoy = c.get(java.util.Calendar.DAY_OF_MONTH);
+        int ultimo = c.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+        String abrev = new java.text.SimpleDateFormat("MMM yyyy", new Locale("es", "ES"))
+                .format(c.getTime()).replace(".", "");
+        int espacio = abrev.lastIndexOf(' ');
+        String mes = abrev.substring(0, espacio);
+        String anio = abrev.substring(espacio + 1);
+        int quedan = ultimo - hoy;
+        String resto = quedan == 0 ? "último día del mes" : quedan == 1 ? "queda 1 día" : "quedan " + quedan + " días";
+        txtFechaRango.setText("1 " + mes + " - " + ultimo + " " + mes + " " + anio + " · " + resto);
+    }
+
+    private void actualizarGraficaPorcentajes(double gastosFijos, double deudas, double suscripciones,
+                                              double ahorro, double sobrante) {
         if (pieChart == null) return;
 
         List<PieEntry> entradas = new ArrayList<>();
@@ -206,6 +239,10 @@ public class HomeFragment extends Fragment {
         if (deudas > 0) {
             entradas.add(new PieEntry((float) deudas, "Deudas"));
             colores.add(Color.parseColor("#FF453A")); // Rojo para Deudas
+        }
+        if (ahorro > 0) {
+            entradas.add(new PieEntry((float) ahorro, "Ahorro"));
+            colores.add(Color.parseColor("#5AD6C2")); // Menta para Ahorro
         }
         if (sobrante > 0) {
             entradas.add(new PieEntry((float) sobrante, "Sobrante"));

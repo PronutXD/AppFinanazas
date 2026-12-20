@@ -72,7 +72,8 @@ public class Repositorio {
                 db.perfilDao().obtener(),
                 db.compromisoDao().obtenerTodos(),
                 db.deudaDao().obtenerTodas(),
-                db.pagoDao().obtenerTodos())));
+                db.pagoDao().obtenerTodos(),
+                db.movimientoAhorroDao().obtenerTodos())));
     }
 
     public void cargarAhorros(Resultado<DatosAhorro> destino) {
