@@ -12,13 +12,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.frgmentsbottomnav.Modelo.Compromiso;
 import com.example.frgmentsbottomnav.Modelo.Deuda;
+import com.example.frgmentsbottomnav.Modelo.Meta;
+import com.example.frgmentsbottomnav.Modelo.MovimientoAhorro;
 import com.example.frgmentsbottomnav.Modelo.Pago;
 import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
 import com.example.frgmentsbottomnav.util.CalculoDeuda;
 
 @Database(
-        entities = {Deuda.class, Compromiso.class, PerfilConfig.class, Pago.class},
-        version = 3,
+        entities = {Deuda.class, Compromiso.class, PerfilConfig.class, Pago.class,
+                Meta.class, MovimientoAhorro.class},
+        version = 4,
         exportSchema = true
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -33,6 +36,10 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract PerfilDao perfilDao();
 
     public abstract PagoDao pagoDao();
+
+    public abstract MetaDao metaDao();
+
+    public abstract MovimientoAhorroDao movimientoAhorroDao();
 
     /**
      * Versión 1 -> 2: aparece el historial de pagos.
@@ -88,13 +95,36 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /** v4: metas de ahorro y sus movimientos (aportes y retiros). */
+    static final Migration MIGRACION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS metas ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "nombre TEXT, "
+                    + "objetivo REAL NOT NULL, "
+                    + "fechaObjetivoMillis INTEGER NOT NULL, "
+                    + "fechaCreacionMillis INTEGER NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS movimientos_ahorro ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "metaId INTEGER NOT NULL, "
+                    + "monto REAL NOT NULL, "
+                    + "tipo TEXT, "
+                    + "fechaMillis INTEGER NOT NULL, "
+                    + "nota TEXT, "
+                    + "FOREIGN KEY(metaId) REFERENCES metas(id) ON UPDATE NO ACTION ON DELETE CASCADE)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_movimientos_ahorro_metaId "
+                    + "ON movimientos_ahorro (metaId)");
+        }
+    };
+
     public static AppDatabase obtener(Context context) {
         if (instancia == null) {
             synchronized (AppDatabase.class) {
                 if (instancia == null) {
                     instancia = Room.databaseBuilder(
                                     context.getApplicationContext(), AppDatabase.class, NOMBRE_BD)
-                            .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
+                            .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
                             .build();
                 }
             }

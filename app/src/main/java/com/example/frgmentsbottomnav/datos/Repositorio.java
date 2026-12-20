@@ -7,6 +7,8 @@ import android.util.Log;
 
 import com.example.frgmentsbottomnav.Modelo.Compromiso;
 import com.example.frgmentsbottomnav.Modelo.Deuda;
+import com.example.frgmentsbottomnav.Modelo.Meta;
+import com.example.frgmentsbottomnav.Modelo.MovimientoAhorro;
 import com.example.frgmentsbottomnav.Modelo.Pago;
 import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
 
@@ -73,6 +75,12 @@ public class Repositorio {
                 db.pagoDao().obtenerTodos())));
     }
 
+    public void cargarAhorros(Resultado<DatosAhorro> destino) {
+        ejecutar(() -> entregar(destino, new DatosAhorro(
+                db.metaDao().obtenerTodas(),
+                db.movimientoAhorroDao().obtenerTodos())));
+    }
+
     public void cargarDeudas(Resultado<List<Deuda>> destino) {
         ejecutar(() -> entregar(destino, db.deudaDao().obtenerTodas()));
     }
@@ -107,6 +115,38 @@ public class Repositorio {
             db.pagoDao().eliminarDeDeuda(deuda.getId());
             db.deudaDao().eliminar(deuda);
         }));
+    }
+
+    // ---------------- ahorros ----------------
+
+    /** Guarda la meta y le asigna su id al objeto recibido. */
+    public void insertarMeta(Meta meta) {
+        ejecutar(() -> meta.setId(db.metaDao().insertar(meta)));
+    }
+
+    public void actualizarMeta(Meta meta) {
+        ejecutar(() -> db.metaDao().actualizar(meta));
+    }
+
+    /** Borra la meta y todos sus aportes y retiros. */
+    public void eliminarMeta(Meta meta) {
+        ejecutar(() -> db.runInTransaction(() -> {
+            db.movimientoAhorroDao().eliminarDeMeta(meta.getId());
+            db.metaDao().eliminar(meta);
+        }));
+    }
+
+    /** Guarda el movimiento y le asigna su id al objeto recibido. */
+    public void insertarMovimiento(MovimientoAhorro movimiento) {
+        ejecutar(() -> movimiento.setId(db.movimientoAhorroDao().insertar(movimiento)));
+    }
+
+    public void actualizarMovimiento(MovimientoAhorro movimiento) {
+        ejecutar(() -> db.movimientoAhorroDao().actualizar(movimiento));
+    }
+
+    public void eliminarMovimiento(MovimientoAhorro movimiento) {
+        ejecutar(() -> db.movimientoAhorroDao().eliminar(movimiento));
     }
 
     /** Guarda el pago y le asigna su id al objeto recibido. */
