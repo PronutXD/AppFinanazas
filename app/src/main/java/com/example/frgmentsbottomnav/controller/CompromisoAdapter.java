@@ -64,12 +64,14 @@ public class CompromisoAdapter extends RecyclerView.Adapter<CompromisoAdapter.Co
             holder.txtTipoCompromiso.setTextColor(Color.parseColor("#8E8E93")); // Gris secundario
             holder.txtMontoCompromiso.setTextColor(colorAmarillo);
             holder.txtInicialIcono.setTextColor(colorAmarillo);
+            com.example.frgmentsbottomnav.ui.Sombras.aplicar(holder.itemView, colorAmarillo);
         } else {
             // AZUL: Para gastos fijos (transacciones neutras/necesarias)
             int colorAzul = Color.parseColor("#0A84FF");
             holder.txtTipoCompromiso.setTextColor(Color.parseColor("#8E8E93")); // Gris secundario
             holder.txtMontoCompromiso.setTextColor(colorAzul);
             holder.txtInicialIcono.setTextColor(colorAzul);
+            com.example.frgmentsbottomnav.ui.Sombras.aplicar(holder.itemView, colorAzul);
         }
     }
 

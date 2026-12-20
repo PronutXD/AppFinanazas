@@ -20,6 +20,7 @@ import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
 import com.example.frgmentsbottomnav.datos.DatosFinancieros;
 import com.example.frgmentsbottomnav.datos.Repositorio;
 import com.example.frgmentsbottomnav.ui.DialogosPago;
+import com.example.frgmentsbottomnav.ui.Sombras;
 import com.example.frgmentsbottomnav.ui.TextosDeuda;
 import com.example.frgmentsbottomnav.util.EstadoDeuda;
 import com.example.frgmentsbottomnav.util.ResumenAhorro;
@@ -195,21 +196,18 @@ public class HomeFragment extends Fragment {
         double total = ResumenAhorro.neto(datos.ahorros, inicioMes, Long.MAX_VALUE);
         if (Math.abs(total) < 0.005) return;
 
-        // Neto del mes por meta, en el orden en que aparecen las metas
-        StringBuilder detalle = new StringBuilder();
+        // Cuántas metas tuvieron movimiento este mes (sin listarlas: se saturaba con muchas metas)
+        int metasConMovimiento = 0;
         for (com.example.frgmentsbottomnav.Modelo.Meta meta : datos.metas) {
             double neto = ResumenAhorro.neto(movimientosDe(datos, meta.getId()), inicioMes, Long.MAX_VALUE);
-            if (Math.abs(neto) < 0.005) continue;
-            if (detalle.length() > 0) detalle.append(" · ");
-            detalle.append(meta.getNombre()).append(" ")
-                    .append(neto < 0 ? "-" : "").append(String.format(Locale.US, "$%,.0f", Math.abs(neto)));
+            if (Math.abs(neto) >= 0.005) metasConMovimiento++;
         }
 
         View item = LayoutInflater.from(context).inflate(R.layout.item_compromiso, contenedorLista, false);
         int color = Color.parseColor(total < 0 ? "#FF453A" : "#30D158");
         ((TextView) item.findViewById(R.id.txtNombreCompromiso)).setText(total < 0 ? "Retiros de ahorro" : "Ahorro");
         TextView tipo = item.findViewById(R.id.txtTipoCompromiso);
-        tipo.setText(detalle.length() > 0 ? detalle.toString() : "Este mes");
+        tipo.setText(metasConMovimiento <= 1 ? "Este mes" : "Este mes · " + metasConMovimiento + " metas");
         tipo.setTextColor(Color.parseColor("#8E8E93"));
         TextView monto = item.findViewById(R.id.txtMontoCompromiso);
         monto.setText(String.format(Locale.US, "%s$ %,.2f", total < 0 ? "+" : "-", Math.abs(total)));
@@ -218,14 +216,7 @@ public class HomeFragment extends Fragment {
         inicial.setText("A");
         inicial.setTextColor(color);
 
-        // Toca la tarjeta para ir a la pestaña Ahorros
-        item.setOnClickListener(v -> {
-            View barra = requireActivity().findViewById(R.id.bottomNavigationView);
-            if (barra instanceof com.google.android.material.bottomnavigation.BottomNavigationView) {
-                ((com.google.android.material.bottomnavigation.BottomNavigationView) barra)
-                        .setSelectedItemId(R.id.ahorros);
-            }
-        });
+        Sombras.aplicar(item, Color.parseColor(total < 0 ? "#961919" : "#1E7B3A"));
         contenedorLista.addView(item);
     }
 
@@ -353,10 +344,12 @@ public class HomeFragment extends Fragment {
                 txtTipo.setText("Suscripción • Mensual");
                 txtMonto.setTextColor(Color.parseColor("#FFCC00"));
                 txtInicial.setTextColor(Color.parseColor("#FFCC00"));
+                Sombras.aplicar(itemView, Color.parseColor("#FFCC00"));
             } else {
                 txtTipo.setText("Gasto Fijo • Mensual");
                 txtMonto.setTextColor(Color.parseColor("#0A84FF"));
                 txtInicial.setTextColor(Color.parseColor("#0A84FF"));
+                Sombras.aplicar(itemView, Color.parseColor("#0A84FF"));
             }
 
             contenedorLista.addView(itemView);
@@ -385,6 +378,8 @@ public class HomeFragment extends Fragment {
             int color = gastoDelMes > 0 ? Color.parseColor("#FF453A") : Color.parseColor("#8E8E93");
             txtMonto.setTextColor(color);
             txtInicial.setTextColor(color);
+            // Misma sombra que en la pestaña Deudas; gris si este mes no se cobra nada
+            Sombras.aplicar(itemView, gastoDelMes > 0 ? Color.parseColor("#961919") : Color.parseColor("#8E8E93"));
 
             if (!nombre.trim().isEmpty()) {
                 txtInicial.setText(nombre.trim().substring(0, 1).toUpperCase());
