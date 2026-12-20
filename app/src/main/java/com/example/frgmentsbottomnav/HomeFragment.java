@@ -183,6 +183,59 @@ public class HomeFragment extends Fragment {
         actualizarGraficaPorcentajes(sumaGastosFijos, sumaDeudas, sumaSuscripciones, Math.max(0.0, ahorroMes), balanceSobrante);
         renderizarPorConfirmar(listaDeudas, estados);
         renderizarListaCombinada(listaCompromisos, listaDeudas, estados);
+        agregarFilaAhorro(datos, ahora);
+    }
+
+    /** Una tarjeta con el ahorro del mes (suma de todas las metas) y, abajo, a qué metas fue. */
+    private void agregarFilaAhorro(DatosFinancieros datos, long ahora) {
+        Context context = getContext();
+        if (contenedorLista == null || context == null || datos.ahorros == null) return;
+
+        long inicioMes = ResumenAhorro.inicioDeMes(ahora);
+        double total = ResumenAhorro.neto(datos.ahorros, inicioMes, Long.MAX_VALUE);
+        if (Math.abs(total) < 0.005) return;
+
+        // Neto del mes por meta, en el orden en que aparecen las metas
+        StringBuilder detalle = new StringBuilder();
+        for (com.example.frgmentsbottomnav.Modelo.Meta meta : datos.metas) {
+            double neto = ResumenAhorro.neto(movimientosDe(datos, meta.getId()), inicioMes, Long.MAX_VALUE);
+            if (Math.abs(neto) < 0.005) continue;
+            if (detalle.length() > 0) detalle.append(" · ");
+            detalle.append(meta.getNombre()).append(" ")
+                    .append(neto < 0 ? "-" : "").append(String.format(Locale.US, "$%,.0f", Math.abs(neto)));
+        }
+
+        View item = LayoutInflater.from(context).inflate(R.layout.item_compromiso, contenedorLista, false);
+        int color = Color.parseColor(total < 0 ? "#FF453A" : "#30D158");
+        ((TextView) item.findViewById(R.id.txtNombreCompromiso)).setText(total < 0 ? "Retiros de ahorro" : "Ahorro");
+        TextView tipo = item.findViewById(R.id.txtTipoCompromiso);
+        tipo.setText(detalle.length() > 0 ? detalle.toString() : "Este mes");
+        tipo.setTextColor(Color.parseColor("#8E8E93"));
+        TextView monto = item.findViewById(R.id.txtMontoCompromiso);
+        monto.setText(String.format(Locale.US, "%s$ %,.2f", total < 0 ? "+" : "-", Math.abs(total)));
+        monto.setTextColor(color);
+        TextView inicial = item.findViewById(R.id.txtInicialIcono);
+        inicial.setText("A");
+        inicial.setTextColor(color);
+
+        // Toca la tarjeta para ir a la pestaña Ahorros
+        item.setOnClickListener(v -> {
+            View barra = requireActivity().findViewById(R.id.bottomNavigationView);
+            if (barra instanceof com.google.android.material.bottomnavigation.BottomNavigationView) {
+                ((com.google.android.material.bottomnavigation.BottomNavigationView) barra)
+                        .setSelectedItemId(R.id.ahorros);
+            }
+        });
+        contenedorLista.addView(item);
+    }
+
+    private static List<com.example.frgmentsbottomnav.Modelo.MovimientoAhorro> movimientosDe(
+            DatosFinancieros datos, long metaId) {
+        List<com.example.frgmentsbottomnav.Modelo.MovimientoAhorro> r = new ArrayList<>();
+        for (com.example.frgmentsbottomnav.Modelo.MovimientoAhorro m : datos.ahorros) {
+            if (m.getMetaId() == metaId) r.add(m);
+        }
+        return r;
     }
 
     private double calcularIngresoMensual(PerfilConfig perfil) {
@@ -242,7 +295,7 @@ public class HomeFragment extends Fragment {
         }
         if (ahorro > 0) {
             entradas.add(new PieEntry((float) ahorro, "Ahorro"));
-            colores.add(Color.parseColor("#5AD6C2")); // Menta para Ahorro
+            colores.add(Color.parseColor("#1E7B3A")); // Verde oscuro para Ahorro (el Sobrante es verde claro)
         }
         if (sobrante > 0) {
             entradas.add(new PieEntry((float) sobrante, "Sobrante"));
