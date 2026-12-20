@@ -17,4 +17,8 @@
         android:id="@+id/settings"
         android:icon="@drawable/baseline_money_off_24"
         android:title="Deudas"/>
+    <item
+        android:id="@+id/ajustes"
+        android:icon="@drawable/baseline_settings_24"
+        android:title="Ajustes"/>
 </menu>

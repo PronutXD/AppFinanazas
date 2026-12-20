@@ -101,11 +101,8 @@ public class config extends Fragment {
 
         // 2. Configurar el botón de regresar
         if (btnRegresarConfig != null) {
-            btnRegresarConfig.setOnClickListener(v -> {
-                if (getParentFragmentManager() != null) {
-                    getParentFragmentManager().popBackStack();
-                }
-            });
+            // Ya es una pestaña propia: no hay a dónde "regresar"
+            btnRegresarConfig.setVisibility(View.GONE);
         }
 
         // 3. Configurar el comportamiento de acordeón de las secciones

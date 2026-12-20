@@ -39,8 +39,6 @@ public class ProfileFragment extends Fragment {
     private TextView tvMontoIngresoResumen, tvDetalleFrecuenciaResumen;
     private ImageButton btnEditarIngreso;
 
-    // Botón de Configuración del encabezado
-    private ImageButton btnConfiguracion;
 
     // Vistas Compromisos (IDs validados con XML)
     private EditText etNombreGastoFijo, etMontoGastoFijo;
@@ -97,33 +95,7 @@ public class ProfileFragment extends Fragment {
         if (btnEditarIngreso != null) btnEditarIngreso.setOnClickListener(v -> mostrarFormularioIngreso());
         if (btnAgregarCompromiso != null) btnAgregarCompromiso.setOnClickListener(v -> agregarCompromiso());
 
-        // Listener para abrir la pantalla de configuración (clase config)
-        if (btnConfiguracion != null) {
-            btnConfiguracion.setOnClickListener(v -> {
-                // CORREGIDO: Usamos el ID del FrameLayout principal de la MainActivity
-                int containerId = R.id.frameLayout;
-
-                // Ocultar la barra de navegación inferior al entrar a la configuración
-                View bottomNav = requireActivity().findViewById(R.id.bottomNavigationView);
-                if (bottomNav != null) {
-                    bottomNav.setVisibility(View.GONE);
-                }
-
-                irAConfiguracion(containerId);
-            });
-        }
-
         return view;
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        // Mostrar nuevamente la barra inferior de navegación cuando regreses al ProfileFragment
-        View bottomNav = requireActivity().findViewById(R.id.bottomNavigationView);
-        if (bottomNav != null) {
-            bottomNav.setVisibility(View.VISIBLE);
-        }
     }
 
     private void inicializarVistas(View view) {
@@ -136,9 +108,6 @@ public class ProfileFragment extends Fragment {
         tvMontoIngresoResumen = view.findViewById(R.id.tvMontoIngresoResumen);
         tvDetalleFrecuenciaResumen = view.findViewById(R.id.tvDetalleFrecuenciaResumen);
         btnEditarIngreso = view.findViewById(R.id.btnEditarIngreso);
-
-        // Botón de configuración del encabezado
-        btnConfiguracion = view.findViewById(R.id.btnConfiguracion);
 
         // Formulario de compromisos
         etNombreGastoFijo = view.findViewById(R.id.etNombreGastoFijo);
@@ -299,37 +268,6 @@ public class ProfileFragment extends Fragment {
                 adaptador.notifyItemRangeChanged(posicion, listaCompromisos.size());
             }
             Toast.makeText(getContext(), "Compromiso eliminado", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    // =========================================================================
-    // --- FUNCIONES DE NAVEGACIÓN HACIA CONFIG Y RETORNO ---
-    // =========================================================================
-
-    /**
-     * Permite abrir la pantalla de configuración (clase config) reemplazando
-     * el fragmento actual mediante el FragmentManager estándar de la Activity.
-     *
-     * @param containerId El ID del FrameLayout o contenedor principal en tu Activity
-     */
-    public void irAConfiguracion(int containerId) {
-        try {
-            requireActivity().getSupportFragmentManager()
-                    .beginTransaction()
-                    .replace(containerId, new config()) // Instancia tu clase config
-                    .addToBackStack(null) // Permite volver al perfil con el botón de retroceso
-                    .commit();
-        } catch (Exception e) {
-            Toast.makeText(getContext(), "Error al abrir configuración", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    /**
-     * Función auxiliar para regresar al fragmento anterior desde Config o Profile.
-     */
-    public void regresarAtras() {
-        if (getParentFragmentManager() != null) {
-            getParentFragmentManager().popBackStack();
         }
     }
 }

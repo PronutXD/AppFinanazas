@@ -4,7 +4,7 @@
     android:id="@+id/frament_config"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
+    android:background="#121214"
     android:fillViewport="true"
     android:padding="16dp">
 
@@ -34,8 +34,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="Configuración"
+                android:text="Ajustes"
                 android:textColor="#FFFFFF"
                 android:textSize="24sp"
                 android:textStyle="bold"/>

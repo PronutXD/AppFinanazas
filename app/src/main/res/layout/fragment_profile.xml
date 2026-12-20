@@ -30,17 +30,6 @@
                 android:textColor="#F2F2F7"
                 android:textSize="24sp"
                 android:textStyle="bold" />
-
-            <ImageButton
-                android:id="@+id/btnConfiguracion"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Configuración"
-                android:src="@drawable/baseline_settings_24"
-                app:tint="#F2F2F7" />
         </RelativeLayout>
 
         <TextView

@@ -49,6 +49,8 @@ public class MainActivity extends AppCompatActivity {
                 replaceFragments(new AhorrosFragment());
             } else if (itemId == R.id.settings) {
                 replaceFragments(new SettingsFragment());
+            } else if (itemId == R.id.ajustes) {
+                replaceFragments(new config());
             }
 
             return true;
