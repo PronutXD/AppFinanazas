@@ -4,6 +4,7 @@ import androidx.room.Dao;
 import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.Query;
+import androidx.room.Update;
 
 import com.example.frgmentsbottomnav.Modelo.Compromiso;
 
@@ -21,6 +22,9 @@ public interface CompromisoDao {
 
     @Insert
     long insertar(Compromiso compromiso);
+
+    @Update
+    void actualizar(Compromiso compromiso);
 
     @Delete
     void eliminar(Compromiso compromiso);

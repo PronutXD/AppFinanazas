@@ -127,6 +127,10 @@ public class Repositorio {
         ejecutar(() -> compromiso.setId(db.compromisoDao().insertar(compromiso)));
     }
 
+    public void actualizarCompromiso(Compromiso compromiso) {
+        ejecutar(() -> db.compromisoDao().actualizar(compromiso));
+    }
+
     public void eliminarCompromiso(Compromiso compromiso) {
         ejecutar(() -> db.compromisoDao().eliminar(compromiso));
     }

@@ -84,7 +84,7 @@ public class ProfileFragment extends Fragment {
             rvCompromisos.setAdapter(adaptador);
 
             // Listener para eliminar elementos de la lista al pulsar
-            adaptador.setOnItemClickListener(position -> eliminarCompromiso(position));
+            adaptador.setOnItemClickListener(position -> editarCompromiso(position));
         }
 
         // Los datos llegan en segundo plano: primero se muestra el formulario vacío
@@ -250,7 +250,8 @@ public class ProfileFragment extends Fragment {
 
         if (!nombre.isEmpty() && !montoStr.isEmpty()) {
             try {
-                double monto = Double.parseDouble(montoStr);
+                double monto = com.example.frgmentsbottomnav.util.CalculoDeuda.parsearMonto(montoStr);
+                if (monto <= 0) throw new NumberFormatException();
                 Compromiso nuevoCompromiso = new Compromiso(nombre, monto, tipo);
 
                 listaCompromisos.add(0, nuevoCompromiso);
@@ -272,6 +273,21 @@ public class ProfileFragment extends Fragment {
         } else {
             Toast.makeText(getContext(), "Completa el nombre y el monto", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void editarCompromiso(int posicion) {
+        if (posicion < 0 || posicion >= listaCompromisos.size() || getContext() == null) return;
+        Compromiso comp = listaCompromisos.get(posicion);
+        com.example.frgmentsbottomnav.ui.DialogosCompromiso.editar(getContext(), comp,
+                (nombre, monto, tipo) -> {
+                    comp.setNombre(nombre);
+                    comp.setMonto(monto);
+                    comp.setTipo(tipo);
+                    Repositorio.obtener(requireContext()).actualizarCompromiso(comp);
+                    if (adaptador != null) adaptador.notifyItemChanged(posicion);
+                    Toast.makeText(getContext(), "Compromiso actualizado", Toast.LENGTH_SHORT).show();
+                },
+                () -> eliminarCompromiso(posicion));
     }
 
     private void eliminarCompromiso(int posicion) {

@@ -46,7 +46,9 @@ public class CompromisoAdapter extends RecyclerView.Adapter<CompromisoAdapter.Co
         // Asignación de datos
         holder.txtNombreCompromiso.setText(compromiso.getNombre());
         holder.txtMontoCompromiso.setText(String.format(Locale.US, "-$%.2f", compromiso.getMonto()));
-        holder.txtTipoCompromiso.setText(compromiso.getTipo());
+        boolean esSuscripcion = "Suscripción".equalsIgnoreCase(compromiso.getTipo());
+        holder.txtTipoCompromiso.setText(esSuscripcion ? compromiso.getTipo()
+                : compromiso.getTipo() + " · promedio mensual");
 
         // Inicial para el avatar/icono
         if (compromiso.getNombre() != null && !compromiso.getNombre().trim().isEmpty()) {

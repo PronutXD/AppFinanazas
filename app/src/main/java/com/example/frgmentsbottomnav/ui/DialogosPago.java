@@ -30,12 +30,12 @@ public final class DialogosPago {
 
     private DialogosPago() {}
 
-    private static int dp(Context ctx, int v) {
+    static int dp(Context ctx, int v) {
         return (int) (v * ctx.getResources().getDisplayMetrics().density);
     }
 
     /** Botón lleno (acción principal). */
-    private static MaterialButton botonLleno(Context ctx, String texto, int color) {
+    static MaterialButton botonLleno(Context ctx, String texto, int color) {
         MaterialButton b = new MaterialButton(ctx);
         b.setText(texto);
         b.setAllCaps(false);
@@ -45,7 +45,7 @@ public final class DialogosPago {
     }
 
     /** Botón con borde (acción secundaria). */
-    private static MaterialButton botonBorde(Context ctx, String texto, int colorTexto) {
+    static MaterialButton botonBorde(Context ctx, String texto, int colorTexto) {
         MaterialButton b = new MaterialButton(ctx, null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
         b.setText(texto);
@@ -56,7 +56,7 @@ public final class DialogosPago {
         return b;
     }
 
-    private static LinearLayout.LayoutParams mitad(Context ctx, boolean ultimo) {
+    static LinearLayout.LayoutParams mitad(Context ctx, boolean ultimo) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         if (!ultimo) p.setMarginEnd(dp(ctx, 8));
@@ -64,7 +64,7 @@ public final class DialogosPago {
     }
 
     /** Contenedor oscuro con título; el diálogo usa fondo transparente para mostrar las esquinas. */
-    private static LinearLayout contenedor(Context ctx, String titulo) {
+    static LinearLayout contenedor(Context ctx, String titulo) {
         LinearLayout c = new LinearLayout(ctx);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackgroundResource(R.drawable.bg_dialogo);
@@ -78,11 +78,70 @@ public final class DialogosPago {
         return c;
     }
 
-    private static AlertDialog mostrarContenedor(Context ctx, LinearLayout contenido) {
+    static AlertDialog mostrarContenedor(Context ctx, LinearLayout contenido) {
         AlertDialog d = new AlertDialog.Builder(ctx).setView(contenido).create();
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         d.show();
         return d;
+    }
+
+    /** Etiqueta pequeña + campo con borde dentro de un diálogo. */
+    static EditText agregarCampo(Context ctx, LinearLayout c, String etiqueta, String valor, int inputType) {
+        TextView lbl = new TextView(ctx);
+        lbl.setText(etiqueta);
+        lbl.setTextColor(Color.parseColor("#8E8E93"));
+        lbl.setTextSize(12);
+        lbl.setPadding(0, dp(ctx, 12), 0, dp(ctx, 4));
+        c.addView(lbl);
+        EditText et = new EditText(ctx);
+        et.setInputType(inputType);
+        et.setBackgroundResource(R.drawable.bg_campo);
+        et.setTextColor(Color.WHITE);
+        et.setTextSize(16);
+        et.setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12));
+        et.setText(valor);
+        c.addView(et);
+        return et;
+    }
+
+    /** Nota pequeña en gris. */
+    static void agregarNota(Context ctx, LinearLayout c, String texto) {
+        TextView t = new TextView(ctx);
+        t.setText(texto);
+        t.setTextColor(Color.parseColor("#8E8E93"));
+        t.setTextSize(12);
+        t.setPadding(0, dp(ctx, 10), 0, 0);
+        c.addView(t);
+    }
+
+    /** Campo de fecha con selector (no permite fechas futuras). El valor queda en fecha[0]. */
+    static void agregarFecha(Context ctx, LinearLayout c, String etiqueta, long[] fecha) {
+        TextView lbl = new TextView(ctx);
+        lbl.setText(etiqueta);
+        lbl.setTextColor(Color.parseColor("#8E8E93"));
+        lbl.setTextSize(12);
+        lbl.setPadding(0, dp(ctx, 12), 0, dp(ctx, 4));
+        c.addView(lbl);
+        TextView tv = new TextView(ctx);
+        tv.setBackgroundResource(R.drawable.bg_campo);
+        tv.setTextColor(Color.WHITE);
+        tv.setTextSize(16);
+        tv.setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12));
+        tv.setText(TextosDeuda.fecha(fecha[0]) + "   ▾  cambiar");
+        tv.setOnClickListener(v -> {
+            Calendar cal = Calendar.getInstance();
+            cal.setTimeInMillis(fecha[0]);
+            DatePickerDialog sel = new DatePickerDialog(ctx, (vista, anio, mes, dia) -> {
+                Calendar e = Calendar.getInstance();
+                e.set(anio, mes, dia, 12, 0, 0);
+                e.set(Calendar.MILLISECOND, 0);
+                fecha[0] = e.getTimeInMillis();
+                tv.setText(TextosDeuda.fecha(fecha[0]) + "   ▾  cambiar");
+            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
+            sel.getDatePicker().setMaxDate(System.currentTimeMillis());
+            sel.show();
+        });
+        c.addView(tv);
     }
 
     /** Pregunta Sí/No con botones visibles. */
