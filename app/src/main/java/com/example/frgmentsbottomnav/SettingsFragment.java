@@ -242,7 +242,7 @@ public class SettingsFragment extends Fragment {
                         TextosDeuda.dinero(p.getMonto()), () -> editarPago(p, null));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.setMargins((int) (16 * dp), (int) (4 * dp), (int) (16 * dp), (int) (4 * dp));
+                lp.setMargins((int) (16 * dp), (int) (6 * dp), (int) (16 * dp), (int) (8 * dp));
                 contenedorHistorial.addView(fila, lp);
             }
             i = fin;
@@ -259,6 +259,12 @@ public class SettingsFragment extends Fragment {
         fila.setPadding((int) (14 * dp), (int) (12 * dp), (int) (14 * dp), (int) (12 * dp));
         fila.setClickable(true);
         fila.setFocusable(true);
+        // Sombra roja sutil con la forma de la tarjeta (color de sombra: Android 9+)
+        fila.setElevation(6 * dp);
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            fila.setOutlineSpotShadowColor(Color.parseColor("#961919"));
+            fila.setOutlineAmbientShadowColor(Color.parseColor("#961919"));
+        }
 
         TextView tvIzq = new TextView(getContext());
         tvIzq.setText(izquierda);
@@ -659,7 +665,7 @@ public class SettingsFragment extends Fragment {
                             TextosDeuda.dinero(p.getMonto()), () -> editarPago(p, redibujar[0]));
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    lp.bottomMargin = (int) (6 * dpi);
+                    lp.setMargins((int) (4 * dpi), (int) (2 * dpi), (int) (4 * dpi), (int) (8 * dpi));
                     contenedorPagos.addView(fila, lp);
                 }
             }
