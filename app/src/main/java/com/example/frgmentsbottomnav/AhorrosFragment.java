@@ -1,5 +1,6 @@
 package com.example.frgmentsbottomnav;
 
+import com.example.frgmentsbottomnav.ui.Paleta;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -49,9 +50,10 @@ import java.util.Locale;
 /** Pestaña Ahorros: metas, aportes y retiros, historial y gráfica. El total es la suma de todas las metas. */
 public class AhorrosFragment extends Fragment {
 
-    private static final int VERDE = Color.parseColor("#30D158");
+    // VERDE y ROJO dependen del tema (claro / oscuro): se leen al crear la vista
+    private int VERDE;
     private static final int VERDE_BOTON = Color.parseColor("#1E7B3A");
-    private static final int ROJO = Color.parseColor("#FF453A");
+    private int ROJO;
     private static final int GRIS = Color.parseColor("#8E8E93");
 
     private final List<Meta> metas = new ArrayList<>();
@@ -68,6 +70,8 @@ public class AhorrosFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        VERDE = Paleta.verdeTexto(requireContext());
+        ROJO = Paleta.rojoTexto(requireContext());
         View view = inflater.inflate(R.layout.fragment_ahorros, container, false);
 
         scrollMetas = view.findViewById(R.id.scrollMetas);
@@ -161,14 +165,14 @@ public class AhorrosFragment extends Fragment {
         grafica.setDrawGridBackground(false);
         grafica.getAxisRight().setEnabled(false);
         grafica.getAxisLeft().setTextColor(GRIS);
-        grafica.getAxisLeft().setGridColor(Color.parseColor("#2C2C2E"));
+        grafica.getAxisLeft().setGridColor(Paleta.campo(requireContext()));
         grafica.getAxisLeft().setAxisLineColor(Color.TRANSPARENT);
         XAxis x = grafica.getXAxis();
         x.setPosition(XAxis.XAxisPosition.BOTTOM);
         x.setTextColor(GRIS);
         x.setDrawGridLines(false);
         x.setGranularity(1f);
-        x.setAxisLineColor(Color.parseColor("#2C2C2E"));
+        x.setAxisLineColor(Paleta.campo(requireContext()));
         grafica.setNoDataText("");
     }
 
@@ -314,7 +318,7 @@ public class AhorrosFragment extends Fragment {
             TextView encabezado = new TextView(getContext());
             encabezado.setText(mayuscula(nombreMes.format(inicio)) + " · "
                     + (neto >= 0 ? "ahorraste " : "retiraste ") + TextosDeuda.dinero(Math.abs(neto)));
-            encabezado.setTextColor(Color.WHITE);
+            encabezado.setTextColor(Paleta.texto(requireContext()));
             encabezado.setTextSize(16);
             encabezado.setTypeface(null, Typeface.BOLD);
             encabezado.setPadding((int) (16 * dp), (int) (20 * dp), (int) (16 * dp), (int) (4 * dp));
@@ -376,7 +380,7 @@ public class AhorrosFragment extends Fragment {
         izq.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(getContext());
         t.setText(titulo);
-        t.setTextColor(Color.parseColor("#F2F2F7"));
+        t.setTextColor(Paleta.texto(requireContext()));
         t.setTextSize(15);
         izq.addView(t);
         TextView s = new TextView(getContext());
@@ -459,7 +463,7 @@ public class AhorrosFragment extends Fragment {
         barra.setMax(100);
         barra.setProgress(e.porcentaje());
         barra.setProgressTintList(android.content.res.ColorStateList.valueOf(VERDE));
-        barra.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#2C2C2E")));
+        barra.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Paleta.campo(requireContext())));
         c.addView(barra, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, DialogosPago.dp(ctx, 8)));
 
         TextView info = new TextView(ctx);
@@ -473,7 +477,7 @@ public class AhorrosFragment extends Fragment {
         LinearLayout acciones = new LinearLayout(ctx);
         acciones.setOrientation(LinearLayout.HORIZONTAL);
         MaterialButton aportar = DialogosPago.botonLleno(ctx, "Aportar", VERDE_BOTON);
-        MaterialButton retirar = DialogosPago.botonBorde(ctx, "Retirar", Color.parseColor("#FF6961"));
+        MaterialButton retirar = DialogosPago.botonBorde(ctx, "Retirar", Paleta.rojoSuave(requireContext()));
         acciones.addView(aportar, DialogosPago.mitad(ctx, false));
         acciones.addView(retirar, DialogosPago.mitad(ctx, true));
         c.addView(acciones);
@@ -484,6 +488,8 @@ public class AhorrosFragment extends Fragment {
                     System.currentTimeMillis(), "", -1, (monto, fecha, nota) -> {
                         MovimientoAhorro m = new MovimientoAhorro(meta.getId(), monto,
                                 MovimientoAhorro.APORTE, fecha, nota);
+                        com.example.frgmentsbottomnav.notif.AvisosInmediatos.alAportar(
+                                requireContext(), meta, movimientos, m);
                         movimientos.add(m);
                         repositorio().insertarMovimiento(m);
                         renderizar();
@@ -509,7 +515,7 @@ public class AhorrosFragment extends Fragment {
 
         TextView titulo = new TextView(ctx);
         titulo.setText("Movimientos");
-        titulo.setTextColor(Color.WHITE);
+        titulo.setTextColor(Paleta.texto(requireContext()));
         titulo.setTextSize(14);
         titulo.setTypeface(null, Typeface.BOLD);
         titulo.setPadding(0, dp8 * 2, 0, dp8);
@@ -536,8 +542,8 @@ public class AhorrosFragment extends Fragment {
 
         LinearLayout pie = new LinearLayout(ctx);
         pie.setOrientation(LinearLayout.HORIZONTAL);
-        MaterialButton editar = DialogosPago.botonBorde(ctx, "Editar meta", Color.parseColor("#D1D1D6"));
-        MaterialButton eliminar = DialogosPago.botonBorde(ctx, "Eliminar meta", Color.parseColor("#FF6961"));
+        MaterialButton editar = DialogosPago.botonBorde(ctx, "Editar meta", Paleta.textoSuave(requireContext()));
+        MaterialButton eliminar = DialogosPago.botonBorde(ctx, "Eliminar meta", Paleta.rojoSuave(requireContext()));
         pie.addView(editar, DialogosPago.mitad(ctx, false));
         pie.addView(eliminar, DialogosPago.mitad(ctx, true));
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
@@ -545,7 +551,7 @@ public class AhorrosFragment extends Fragment {
         pp.topMargin = dp8 * 2;
         c.addView(pie, pp);
 
-        MaterialButton cerrar = DialogosPago.botonBorde(ctx, "Cerrar", Color.parseColor("#D1D1D6"));
+        MaterialButton cerrar = DialogosPago.botonBorde(ctx, "Cerrar", Paleta.textoSuave(requireContext()));
         LinearLayout.LayoutParams pc = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pc.topMargin = dp8;

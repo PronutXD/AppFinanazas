@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paleta central. Tema OSCURO (la identidad original de la app). -->
+<resources>
+    <color name="fondo">#121214</color>
+    <color name="tarjeta">#1A1A1F</color>
+    <color name="dialogo">#1E1E22</color>
+    <color name="campo">#2C2C2E</color>
+    <color name="campo_borde">#48484A</color>
+    <color name="texto">#F2F2F7</color>
+    <color name="texto_suave">#D1D1D6</color>
+    <color name="texto_tenue">#636366</color>
+    <color name="velo">#25FFFFFF</color>
+    <color name="amarillo">#FFCC00</color>
+    <color name="azul">#0A84FF</color>
+    <color name="verde_texto">#30D158</color>
+    <color name="rojo_texto">#FF453A</color>
+    <color name="rojo_suave">#FF6961</color>
+</resources>

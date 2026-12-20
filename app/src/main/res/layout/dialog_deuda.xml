@@ -16,7 +16,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Registro de Deuda"
-            android:textColor="#F2F2F7"
+            android:textColor="@color/texto"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginBottom="16dp" />
@@ -35,7 +35,7 @@
                 android:id="@+id/etNombre"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/texto"
                 android:inputType="textCapSentences" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -45,7 +45,7 @@
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:background="@drawable/bg_spinner_dark"
-            android:popupBackground="#2C2C2E"
+            android:popupBackground="@color/campo"
             android:paddingStart="12dp"
             android:paddingEnd="36dp"
             android:layout_marginBottom="12dp" />
@@ -56,7 +56,7 @@
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:background="@drawable/bg_spinner_dark"
-            android:popupBackground="#2C2C2E"
+            android:popupBackground="@color/campo"
             android:paddingStart="12dp"
             android:paddingEnd="36dp"
             android:visibility="gone"
@@ -84,7 +84,7 @@
                     android:id="@+id/etMontoTotal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#F2F2F7"
+                    android:textColor="@color/texto"
                     android:inputType="numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -103,7 +103,7 @@
                     android:id="@+id/etCuotaMensual"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#F2F2F7"
+                    android:textColor="@color/texto"
                     android:inputType="numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
@@ -124,7 +124,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="numberDecimal"
-                android:textColor="#F2F2F7" />
+                android:textColor="@color/texto" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Día de cobro (solo deudas en cuotas) -->
@@ -144,7 +144,7 @@
                 android:layout_height="wrap_content"
                 android:inputType="number"
                 android:maxLength="2"
-                android:textColor="#F2F2F7" />
+                android:textColor="@color/texto" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Plazo y Unidad de Tiempo -->
@@ -169,7 +169,7 @@
                     android:id="@+id/etTiempoPlazo"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#F2F2F7"
+                    android:textColor="@color/texto"
                     android:inputType="number" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -180,7 +180,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/bg_spinner_dark"
-                android:popupBackground="#2C2C2E"
+                android:popupBackground="@color/campo"
                 android:paddingStart="12dp"
                 android:paddingEnd="36dp" />
         </LinearLayout>
@@ -191,7 +191,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="¿Aplica Tasa de Interés?"
-            android:textColor="#F2F2F7"
+            android:textColor="@color/texto"
             android:checked="true"
             app:useMaterialThemeColors="true"
             android:layout_marginBottom="8dp"/>
@@ -211,7 +211,7 @@
                 android:id="@+id/etTasaInteres"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/texto"
                 android:inputType="numberDecimal" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -229,7 +229,7 @@
                 android:id="@+id/etDescripcion"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/texto"
                 android:inputType="textMultiLine"
                 android:maxLines="3" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -256,7 +256,7 @@
                 android:layout_marginStart="8dp"
                 android:text="Guardar"
                 app:backgroundTint="#961919"
-                android:textColor="#F2F2F7" />
+                android:textColor="#FFFFFF" />
         </LinearLayout>
 
     </LinearLayout>

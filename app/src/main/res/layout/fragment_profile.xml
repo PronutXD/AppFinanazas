@@ -5,7 +5,7 @@
     android:id="@+id/fragmentProfileRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121214"
+    android:background="@color/fondo"
     android:fillViewport="true">
 
     <LinearLayout
@@ -27,7 +27,7 @@
                 android:layout_alignParentStart="true"
                 android:layout_centerVertical="true"
                 android:text="Perfil Financiero"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/texto"
                 android:textSize="24sp"
                 android:textStyle="bold" />
         </RelativeLayout>
@@ -46,7 +46,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
-            app:cardBackgroundColor="#1A1A1F"
+            app:cardBackgroundColor="@color/tarjeta"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
@@ -69,7 +69,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Configurar Ingreso Principal"
-                        android:textColor="#F2F2F7"
+                        android:textColor="@color/texto"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:layout_marginBottom="12dp" />
@@ -87,7 +87,7 @@
                             android:id="@+id/etMontoIngreso"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="#F2F2F7"
+                            android:textColor="@color/texto"
                             android:inputType="numberDecimal" />
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -105,7 +105,7 @@
                         android:layout_height="50dp"
                         android:layout_marginBottom="16dp"
                         android:background="@drawable/bg_spinner_dark"
-                        android:popupBackground="#1A1A1F"
+                        android:popupBackground="@color/tarjeta"
                         android:paddingStart="12dp"
                         android:paddingEnd="36dp" />
 
@@ -115,7 +115,7 @@
                         android:layout_height="48dp"
                         android:text="Guardar Ingreso"
                         app:backgroundTint="#961919"
-                        android:textColor="#F2F2F7"
+                        android:textColor="#FFFFFF"
                         android:textSize="15sp" />
                 </LinearLayout>
 
@@ -147,7 +147,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="$ 0.00"
-                            android:textColor="#30D158"
+                            android:textColor="@color/verde_texto"
                             android:textSize="20sp"
                             android:textStyle="bold" />
 
@@ -181,7 +181,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
-            app:cardBackgroundColor="#1A1A1F"
+            app:cardBackgroundColor="@color/tarjeta"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
@@ -196,7 +196,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Agregar Compromiso Recurrente"
-                    android:textColor="#F2F2F7"
+                    android:textColor="@color/texto"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:layout_marginBottom="4dp" />
@@ -222,7 +222,7 @@
                         android:id="@+id/etNombreGastoFijo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="#F2F2F7"
+                        android:textColor="@color/texto"
                         android:inputType="textCapSentences" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -246,7 +246,7 @@
                             android:id="@+id/etMontoGastoFijo"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="#F2F2F7"
+                            android:textColor="@color/texto"
                             android:inputType="numberDecimal" />
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -257,7 +257,7 @@
                         android:layout_weight="1"
                         android:layout_marginStart="6dp"
                         android:background="@drawable/bg_spinner_dark"
-                        android:popupBackground="#1A1A1F"
+                        android:popupBackground="@color/tarjeta"
                         android:paddingStart="12dp"
                         android:paddingEnd="36dp" />
                 </LinearLayout>
@@ -268,7 +268,7 @@
                     android:layout_height="wrap_content"
                     android:text="+ Añadir a la lista"
                     app:backgroundTint="#961919"
-                    android:textColor="#F2F2F7" />
+                    android:textColor="#FFFFFF" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -278,7 +278,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Tus Gastos Fijos y Suscripciones"
-            android:textColor="#F2F2F7"
+            android:textColor="@color/texto"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginBottom="8dp" />

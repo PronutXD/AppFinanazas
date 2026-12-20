@@ -26,7 +26,7 @@
                 android:id="@+id/tvTipoBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#2C2C2E"
+                android:background="@color/campo"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
                 android:text="BANCARIA"
@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Nombre de Deuda"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/texto"
                 android:textSize="20sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -67,7 +67,7 @@
             android:padding="6dp"
             android:scaleType="fitCenter"
             android:src="@android:drawable/ic_menu_delete"
-            app:tint="#FF453A" />
+            app:tint="@color/rojo_texto" />
 
         <ImageButton
             android:id="@+id/btnCerrarIcon"
@@ -86,7 +86,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#2C2C2E"
+        android:background="@color/campo"
         android:orientation="vertical"
         android:padding="16dp"
         android:layout_marginBottom="12dp">
@@ -104,7 +104,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:text="- $0.00"
-            android:textColor="#FF453A"
+            android:textColor="@color/rojo_texto"
             android:textSize="26sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -121,7 +121,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="#2C2C2E"
+            android:background="@color/campo"
             android:orientation="vertical"
             android:padding="12dp"
             android:layout_marginEnd="6dp">
@@ -139,7 +139,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="$0.00 / mes"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/texto"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -149,7 +149,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="#2C2C2E"
+            android:background="@color/campo"
             android:orientation="vertical"
             android:padding="12dp"
             android:layout_marginStart="3dp"
@@ -168,7 +168,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="0 Meses"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/texto"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -178,7 +178,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="#2C2C2E"
+            android:background="@color/campo"
             android:orientation="vertical"
             android:padding="12dp"
             android:layout_marginStart="6dp">
@@ -196,7 +196,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="0.0%"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/texto"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -216,10 +216,10 @@
         android:id="@+id/tvDescripcionDetalle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#2C2C2E"
+        android:background="@color/campo"
         android:padding="12dp"
         android:text="Sin notas adicionales."
-        android:textColor="#C7C7CC"
+        android:textColor="@color/texto_suave"
         android:textSize="13sp" />
 
     <!-- Sección de pagos -->
@@ -237,14 +237,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Pagado: $0.00"
-        android:textColor="#F2F2F7"
+        android:textColor="@color/texto"
         android:textSize="13sp" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="150dp"
         android:layout_marginTop="8dp"
-        android:background="#2C2C2E">
+        android:background="@color/campo">
 
         <LinearLayout
             android:id="@+id/contenedorPagosDeuda"
@@ -261,6 +261,6 @@
         android:layout_marginTop="12dp"
         android:backgroundTint="#961919"
         android:text="Registrar pago"
-        android:textColor="#F2F2F7" />
+        android:textColor="#FFFFFF" />
 
 </LinearLayout>

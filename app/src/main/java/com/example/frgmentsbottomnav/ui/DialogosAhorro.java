@@ -24,7 +24,6 @@ import java.util.Locale;
 public final class DialogosAhorro {
 
     public static final String VERDE = "#1E7B3A";       // botones (verde apagado, combina con negro)
-    public static final String VERDE_TEXTO = "#30D158"; // montos y acentos
 
     public interface AlGuardarMeta {
         void guardar(String nombre, double objetivo, long fechaObjetivoMillis);
@@ -49,7 +48,7 @@ public final class DialogosAhorro {
                 editando ? meta.getNombre() : "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         etNombre.setHint("ej. Moto nueva");
-        etNombre.setHintTextColor(Color.parseColor("#636366"));
+        etNombre.setHintTextColor(Paleta.textoTenue(ctx));
         EditText etObjetivo = DialogosPago.agregarCampo(ctx, c, "Cuánto necesitas juntar ($)",
                 editando ? String.format(Locale.US, "%.2f", meta.getObjetivo()) : "",
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
@@ -67,14 +66,14 @@ public final class DialogosAhorro {
         filaFecha.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView tvFecha = new TextView(ctx);
         tvFecha.setBackgroundResource(R.drawable.bg_campo);
-        tvFecha.setTextColor(Color.WHITE);
+        tvFecha.setTextColor(Paleta.texto(ctx));
         tvFecha.setTextSize(16);
         tvFecha.setPadding(DialogosPago.dp(ctx, 14), DialogosPago.dp(ctx, 12),
                 DialogosPago.dp(ctx, 14), DialogosPago.dp(ctx, 12));
         tvFecha.setText(textoFechaObjetivo(fecha[0]));
         filaFecha.addView(tvFecha, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        MaterialButton quitar = DialogosPago.botonBorde(ctx, "Quitar", Color.parseColor("#D1D1D6"));
+        MaterialButton quitar = DialogosPago.botonBorde(ctx, "Quitar", Paleta.textoSuave(ctx));
         LinearLayout.LayoutParams pq = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         pq.setMarginStart(DialogosPago.dp(ctx, 8));
@@ -104,7 +103,7 @@ public final class DialogosAhorro {
         LinearLayout.LayoutParams pf = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         pf.topMargin = DialogosPago.dp(ctx, 20);
-        MaterialButton cancelar = DialogosPago.botonBorde(ctx, "Cancelar", Color.parseColor("#D1D1D6"));
+        MaterialButton cancelar = DialogosPago.botonBorde(ctx, "Cancelar", Paleta.textoSuave(ctx));
         MaterialButton guardar = DialogosPago.botonLleno(ctx, editando ? "Guardar" : "Crear meta",
                 Color.parseColor(VERDE));
         fila.addView(cancelar, DialogosPago.mitad(ctx, false));
@@ -155,14 +154,14 @@ public final class DialogosAhorro {
                 notaInicial == null ? "" : notaInicial,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         etNota.setHint(esRetiro ? "ej. freno de la moto" : "ej. quincena");
-        etNota.setHintTextColor(Color.parseColor("#636366"));
+        etNota.setHintTextColor(Paleta.textoTenue(ctx));
 
         LinearLayout fila = new LinearLayout(ctx);
         fila.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams pf = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         pf.topMargin = DialogosPago.dp(ctx, 20);
-        MaterialButton cancelar = DialogosPago.botonBorde(ctx, "Cancelar", Color.parseColor("#D1D1D6"));
+        MaterialButton cancelar = DialogosPago.botonBorde(ctx, "Cancelar", Paleta.textoSuave(ctx));
         MaterialButton guardar = DialogosPago.botonLleno(ctx, esRetiro ? "Retirar" : "Aportar",
                 Color.parseColor(esRetiro ? "#961919" : VERDE));
         fila.addView(cancelar, DialogosPago.mitad(ctx, false));
@@ -171,7 +170,7 @@ public final class DialogosAhorro {
 
         MaterialButton deshacer = null;
         if (alDeshacer != null) {
-            deshacer = DialogosPago.botonBorde(ctx, "Eliminar este movimiento", Color.parseColor("#FF6961"));
+            deshacer = DialogosPago.botonBorde(ctx, "Eliminar este movimiento", Paleta.rojoSuave(ctx));
             LinearLayout.LayoutParams pd = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             pd.topMargin = DialogosPago.dp(ctx, 8);

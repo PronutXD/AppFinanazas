@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121214" tools:context=".SettingsFragment">
+    android:background="@color/fondo" tools:context=".SettingsFragment">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,7 +17,7 @@
             android:layout_height="wrap_content"
             android:text="Mis Deudas"
             android:textSize="26dp"
-            android:textColor="#F2F2F7" android:textStyle="bold"
+            android:textColor="@color/texto" android:textStyle="bold"
             android:layout_marginBottom="16dp" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
@@ -35,7 +35,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Mis deudas"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/toggle_texto"
                 app:backgroundTint="@color/toggle_fondo"
                 app:strokeColor="#961919" />
 
@@ -46,7 +46,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Historial"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/toggle_texto"
                 app:backgroundTint="@color/toggle_fondo"
                 app:strokeColor="#961919" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -93,6 +93,6 @@
         android:layout_margin="24dp"
         android:contentDescription="Agregar Deuda"
         android:src="@android:drawable/ic_input_add"
-        app:backgroundTint="#961919" app:tint="#F2F2F7" />
+        app:backgroundTint="#961919" app:tint="#FFFFFF" />
 
 </FrameLayout>

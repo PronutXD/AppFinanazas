@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121214"
+    android:background="@color/fondo"
     tools:context=".AhorrosFragment">
 
     <LinearLayout
@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:text="Mis Ahorros"
-            android:textColor="#F2F2F7"
+            android:textColor="@color/texto"
             android:textSize="26dp"
             android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Mis metas"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/toggle_texto"
                 app:backgroundTint="@color/toggle_fondo_verde"
                 app:strokeColor="#1E7B3A" />
 
@@ -48,7 +48,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Historial"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/toggle_texto"
                 app:backgroundTint="@color/toggle_fondo_verde"
                 app:strokeColor="#1E7B3A" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -80,7 +80,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="16dp"
-                    app:cardBackgroundColor="#1A1A1F"
+                    app:cardBackgroundColor="@color/tarjeta"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="0dp">
 
@@ -102,7 +102,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="$0.00"
-                            android:textColor="#30D158"
+                            android:textColor="@color/verde_texto"
                             android:textSize="30sp"
                             android:textStyle="bold" />
 
@@ -129,7 +129,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="Semanas"
-                                android:textColor="#F2F2F7"
+                                android:textColor="@color/toggle_texto"
                                 app:backgroundTint="@color/toggle_fondo_verde"
                                 app:strokeColor="#1E7B3A" />
 
@@ -140,7 +140,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="Meses"
-                                android:textColor="#F2F2F7"
+                                android:textColor="@color/toggle_texto"
                                 app:backgroundTint="@color/toggle_fondo_verde"
                                 app:strokeColor="#1E7B3A" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -203,6 +203,6 @@
         android:contentDescription="Nueva meta"
         android:src="@android:drawable/ic_input_add"
         app:backgroundTint="#1E7B3A"
-        app:tint="#F2F2F7" />
+        app:tint="#FFFFFF" />
 
 </FrameLayout>

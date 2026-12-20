@@ -1,5 +1,6 @@
 package com.example.frgmentsbottomnav;
 
+import com.example.frgmentsbottomnav.ui.Paleta;
 import android.graphics.Color;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
@@ -20,8 +21,13 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Pintar la barra de botones del sistema con el mismo color del menú (#1E1E22)
-        getWindow().setNavigationBarColor(Color.parseColor("#1E1E22"));
+        // Barra de botones del sistema del mismo color que el menú inferior (sigue el tema)
+        getWindow().setNavigationBarColor(Paleta.dialogo(this));
+        boolean claro = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                != android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        androidx.core.view.WindowCompat.getInsetsController(getWindow(), binding.getRoot())
+                .setAppearanceLightNavigationBars(claro);
 
         // Manejo de insets original para evitar superposición con la cámara / status bar
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
@@ -30,11 +36,12 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        // Sincroniza la barra para que ilumine "Home" al iniciar la app
-        binding.bottomNavigationView.setSelectedItemId(R.id.home);
-
-        // Carga el fragmento inicial por defecto
-        replaceFragments(new HomeFragment());
+        // Solo la primera vez: al recrearse (por ejemplo al cambiar de tema) Android restaura
+        // la pestaña y el fragmento donde estaba la persona
+        if (savedInstanceState == null) {
+            binding.bottomNavigationView.setSelectedItemId(R.id.home);
+            replaceFragments(new HomeFragment());
+        }
 
         // Escucha los clics de la barra de navegación inferior
         binding.bottomNavigationView.setOnItemSelectedListener(menuItem -> {

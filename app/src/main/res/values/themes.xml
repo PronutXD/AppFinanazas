@@ -6,8 +6,9 @@
         <!-- Identidad de color: rojo y negro (afecta switch, barra inferior y cursores) -->
         <item name="colorPrimary">#961919</item>
         <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorSecondaryContainer">#4A1818</item>
-        <item name="colorOnSecondaryContainer">#F2F2F7</item>
+        <item name="colorSecondaryContainer">#E8CFCF</item>
+        <item name="colorOnSecondaryContainer">#4A1818</item>
+        <item name="android:windowBackground">@color/fondo</item>
     </style>
 
     <style name="Theme.FrgmentsBottomNav" parent="Base.Theme.FrgmentsBottomNav" />

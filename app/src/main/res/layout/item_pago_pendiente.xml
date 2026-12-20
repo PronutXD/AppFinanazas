@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Deuda"
-            android:textColor="#F2F2F7"
+            android:textColor="@color/texto"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -29,7 +29,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="$ 0.00"
-            android:textColor="#F2F2F7"
+            android:textColor="@color/texto"
             android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -56,8 +56,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Editar"
-            android:textColor="#F2F2F7"
-            app:strokeColor="#636366"
+            android:textColor="@color/texto"
+            app:strokeColor="@color/texto_tenue"
             app:strokeWidth="1dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -67,6 +67,6 @@
             android:layout_marginStart="8dp"
             android:backgroundTint="#961919"
             android:text="Confirmar"
-            android:textColor="#F2F2F7" />
+            android:textColor="#FFFFFF" />
     </LinearLayout>
 </LinearLayout>

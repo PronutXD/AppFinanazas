@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paleta central. Tema CLARO (blanco hueso, no blanco puro para cuidar la vista).
+     La versión oscura está en values-night/colors_tema.xml. Los acentos de marca
+     (rojo #961919, verde #1E7B3A) son iguales en ambos temas. -->
+<resources>
+    <color name="fondo">#ECE9E2</color>
+    <color name="tarjeta">#F7F5F0</color>
+    <color name="dialogo">#F7F5F0</color>
+    <color name="campo">#E3DFD6</color>
+    <color name="campo_borde">#CFCABF</color>
+    <color name="texto">#1C1C1E</color>
+    <color name="texto_suave">#3A3A3C</color>
+    <color name="texto_tenue">#9A958C</color>
+    <color name="velo">#14000000</color>
+    <color name="amarillo">#B38600</color>
+    <color name="azul">#0A6AD6</color>
+    <color name="verde_texto">#1E8E3E</color>
+    <color name="rojo_texto">#D3302A</color>
+    <color name="rojo_suave">#C4302B</color>
+</resources>

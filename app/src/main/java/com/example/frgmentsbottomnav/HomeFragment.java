@@ -1,5 +1,6 @@
 package com.example.frgmentsbottomnav;
 
+import com.example.frgmentsbottomnav.ui.Paleta;
 import android.content.Context;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -106,12 +107,12 @@ public class HomeFragment extends Fragment {
         pieChart.setDrawHoleEnabled(true);
         pieChart.setHoleColor(Color.TRANSPARENT);
         pieChart.setCenterText("Tu ingreso\ndel mes");
-        pieChart.setCenterTextColor(Color.parseColor("#F2F2F7"));
+        pieChart.setCenterTextColor(Paleta.texto(requireContext()));
         pieChart.setCenterTextSize(14f);
         pieChart.getDescription().setEnabled(false);
         pieChart.setDrawEntryLabels(false);
 
-        pieChart.getLegend().setTextColor(Color.parseColor("#D1D1D6"));
+        pieChart.getLegend().setTextColor(Paleta.textoSuave(requireContext()));
         pieChart.getLegend().setWordWrapEnabled(true);
     }
 
@@ -126,7 +127,10 @@ public class HomeFragment extends Fragment {
         });
     }
 
+    private DatosFinancieros ultimosDatos;
+
     private void procesarDatosFinancieros(DatosFinancieros datos) {
+        ultimosDatos = datos;
         // 1. INGRESOS CONVERSIÓN A MENSUAL ESTRICTA
         double totalIngresoMensual = 0.0;
         if (datos.perfil != null) {
@@ -205,7 +209,7 @@ public class HomeFragment extends Fragment {
         }
 
         View item = LayoutInflater.from(context).inflate(R.layout.item_compromiso, contenedorLista, false);
-        int color = Color.parseColor(total < 0 ? "#FF453A" : "#30D158");
+        int color = (total < 0 ? Paleta.rojoTexto(requireContext()) : Paleta.verdeTexto(requireContext()));
         ((TextView) item.findViewById(R.id.txtNombreCompromiso)).setText(total < 0 ? "Retiros de ahorro" : "Ahorro");
         TextView tipo = item.findViewById(R.id.txtTipoCompromiso);
         tipo.setText(metasConMovimiento <= 1 ? "Este mes" : "Este mes · " + metasConMovimiento + " metas");
@@ -275,15 +279,15 @@ public class HomeFragment extends Fragment {
 
         if (gastosFijos > 0) {
             entradas.add(new PieEntry((float) gastosFijos, "Gastos Fijos"));
-            colores.add(Color.parseColor("#0A84FF")); // Azul para Fijos
+            colores.add(Paleta.azul(requireContext())); // Azul para Fijos
         }
         if (suscripciones > 0) {
             entradas.add(new PieEntry((float) suscripciones, "Suscripciones"));
-            colores.add(Color.parseColor("#FFCC00")); // Amarillo para Suscripciones
+            colores.add(Paleta.amarillo(requireContext())); // Amarillo para Suscripciones
         }
         if (deudas > 0) {
             entradas.add(new PieEntry((float) deudas, "Deudas"));
-            colores.add(Color.parseColor("#FF453A")); // Rojo para Deudas
+            colores.add(Paleta.rojoTexto(requireContext())); // Rojo para Deudas
         }
         if (ahorro > 0) {
             entradas.add(new PieEntry((float) ahorro, "Ahorro"));
@@ -291,7 +295,7 @@ public class HomeFragment extends Fragment {
         }
         if (sobrante > 0) {
             entradas.add(new PieEntry((float) sobrante, "Sobrante"));
-            colores.add(Color.parseColor("#30D158")); // Verde para Sobrante
+            colores.add(Paleta.verdeTexto(requireContext())); // Verde para Sobrante
         }
 
         if (entradas.isEmpty()) {
@@ -301,7 +305,7 @@ public class HomeFragment extends Fragment {
 
         PieDataSet dataSet = new PieDataSet(entradas, "");
         dataSet.setColors(colores);
-        dataSet.setValueTextColor(Color.parseColor("#F2F2F7"));
+        dataSet.setValueTextColor(Color.WHITE);
         dataSet.setValueTextSize(11f);
         dataSet.setValueFormatter(new PercentFormatter(pieChart));
 
@@ -343,14 +347,14 @@ public class HomeFragment extends Fragment {
 
             if (tipo.equalsIgnoreCase("Suscripción")) {
                 txtTipo.setText("Suscripción • Mensual");
-                txtMonto.setTextColor(Color.parseColor("#FFCC00"));
-                txtInicial.setTextColor(Color.parseColor("#FFCC00"));
-                Sombras.aplicar(itemView, Color.parseColor("#FFCC00"));
+                txtMonto.setTextColor(Paleta.amarillo(requireContext()));
+                txtInicial.setTextColor(Paleta.amarillo(requireContext()));
+                Sombras.aplicar(itemView, Paleta.amarillo(requireContext()));
             } else {
                 txtTipo.setText("Gasto Fijo • Mensual");
-                txtMonto.setTextColor(Color.parseColor("#0A84FF"));
-                txtInicial.setTextColor(Color.parseColor("#0A84FF"));
-                Sombras.aplicar(itemView, Color.parseColor("#0A84FF"));
+                txtMonto.setTextColor(Paleta.azul(requireContext()));
+                txtInicial.setTextColor(Paleta.azul(requireContext()));
+                Sombras.aplicar(itemView, Paleta.azul(requireContext()));
             }
 
             contenedorLista.addView(itemView);
@@ -376,7 +380,7 @@ public class HomeFragment extends Fragment {
             txtMonto.setText(String.format(Locale.US, "-$ %,.2f", gastoDelMes));
 
             // Rojo (como los demás gastos); gris si este mes no hay nada que pagar
-            int color = gastoDelMes > 0 ? Color.parseColor("#FF453A") : Color.parseColor("#8E8E93");
+            int color = gastoDelMes > 0 ? Paleta.rojoTexto(requireContext()) : Color.parseColor("#8E8E93");
             txtMonto.setTextColor(color);
             txtInicial.setTextColor(color);
             // Misma sombra que en la pestaña Deudas; gris si este mes no se cobra nada
@@ -442,7 +446,7 @@ public class HomeFragment extends Fragment {
                     : nAtrasadas + (nAtrasadas == 1 ? " cuota atrasada" : " cuotas atrasadas");
             txtDetalle.setText("⚠️ " + que + " • total " + TextosDeuda.dinero(totalAtrasado)
                     + " • la más antigua venció " + TextosDeuda.fecha(cuota.fechaVencimiento));
-            txtDetalle.setTextColor(Color.parseColor("#FF453A"));
+            txtDetalle.setTextColor(Paleta.rojoTexto(requireContext()));
         } else {
             txtDetalle.setText(prefijo + "Vence " + TextosDeuda.fecha(cuota.fechaVencimiento)
                     + (cuota.esParcial() ? " • falta parte del pago" : ""));
@@ -459,7 +463,12 @@ public class HomeFragment extends Fragment {
     private void registrarPago(Deuda d, double monto, long fechaMillis) {
         Context context = getContext();
         if (context == null) return;
-        Repositorio.obtener(context).insertarPago(new Pago(d.getId(), monto, fechaMillis));
+        Pago nuevo = new Pago(d.getId(), monto, fechaMillis);
+        if (ultimosDatos != null) {
+            com.example.frgmentsbottomnav.notif.AvisosInmediatos.alRegistrarPago(
+                    context, d, ultimosDatos.pagosDe(d.getId()), nuevo);
+        }
+        Repositorio.obtener(context).insertarPago(nuevo);
         Toast.makeText(context, "Pago registrado", Toast.LENGTH_SHORT).show();
         // La lectura se encola después del guardado, así que ya incluye este pago
         cargarYProcesarDatosFinancieros();

@@ -1,5 +1,6 @@
 package com.example.frgmentsbottomnav.controller;
 
+import com.example.frgmentsbottomnav.ui.Paleta;
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -73,10 +74,10 @@ public class DeudaAdapter extends RecyclerView.Adapter<DeudaAdapter.DeudaViewHol
         int colorDetalle;
         if (estado.saldada()) {
             colorPrincipal = Color.parseColor("#8E8E93");
-            colorDetalle = Color.parseColor("#30D158"); // verde: saldada
+            colorDetalle = Paleta.verdeTexto(holder.itemView.getContext()); // verde: saldada
         } else if (TextosDeuda.esUrgente(estado, ahora)) {
-            colorPrincipal = Color.parseColor("#FF453A"); // rojo urgente
-            colorDetalle = Color.parseColor("#FF453A");
+            colorPrincipal = Paleta.rojoTexto(holder.itemView.getContext()); // rojo urgente
+            colorDetalle = Paleta.rojoTexto(holder.itemView.getContext());
         } else {
             colorPrincipal = Color.parseColor("#961919"); // rojo base: es dinero que se debe
             colorDetalle = Color.parseColor("#8E8E93");   // gris secundario

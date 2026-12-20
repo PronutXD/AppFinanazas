@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121214"
+    android:background="@color/fondo"
     tools:context=".HomeFragment">
 
     <LinearLayout
@@ -218,7 +218,7 @@
             android:layout_height="280dp"
             android:layout_marginTop="24dp"
             app:cardCornerRadius="24dp"
-            app:cardBackgroundColor="#1A1A1F"
+            app:cardBackgroundColor="@color/tarjeta"
             app:cardElevation="0dp">
 
             <com.github.mikephil.charting.charts.PieChart

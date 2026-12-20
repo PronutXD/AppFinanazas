@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="#1A1A1F"
+    app:cardBackgroundColor="@color/tarjeta"
     app:cardCornerRadius="16dp"
     app:cardElevation="0dp">
 
@@ -19,7 +19,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@android:drawable/progress_horizontal"
-            android:backgroundTint="#25FFFFFF"
+            android:backgroundTint="@color/velo"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
@@ -30,7 +30,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:text="A"
-                android:textColor="#FFCC00"
+                android:textColor="@color/amarillo"
                 android:textSize="18sp"
                 android:textStyle="bold" />
         </FrameLayout>
@@ -51,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Nombre"
-                android:textColor="#F2F2F7"
+                android:textColor="@color/texto"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -70,7 +70,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="-$ 0.00"
-            android:textColor="#FF453A"
+            android:textColor="@color/rojo_texto"
             android:textSize="16sp"
             android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"

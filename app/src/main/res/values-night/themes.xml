@@ -8,5 +8,6 @@
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorSecondaryContainer">#4A1818</item>
         <item name="colorOnSecondaryContainer">#F2F2F7</item>
+        <item name="android:windowBackground">@color/fondo</item>
     </style>
 </resources>

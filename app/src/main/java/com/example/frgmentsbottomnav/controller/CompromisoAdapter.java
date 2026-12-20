@@ -1,5 +1,6 @@
 package com.example.frgmentsbottomnav.controller;
 
+import com.example.frgmentsbottomnav.ui.Paleta;
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -60,14 +61,14 @@ public class CompromisoAdapter extends RecyclerView.Adapter<CompromisoAdapter.Co
         // Esquema semántico de colores
         if ("Suscripción".equalsIgnoreCase(compromiso.getTipo())) {
             // AMARILLO: Para servicios/suscripciones prescindibles
-            int colorAmarillo = Color.parseColor("#FFCC00");
+            int colorAmarillo = Paleta.amarillo(holder.itemView.getContext());
             holder.txtTipoCompromiso.setTextColor(Color.parseColor("#8E8E93")); // Gris secundario
             holder.txtMontoCompromiso.setTextColor(colorAmarillo);
             holder.txtInicialIcono.setTextColor(colorAmarillo);
             com.example.frgmentsbottomnav.ui.Sombras.aplicar(holder.itemView, colorAmarillo);
         } else {
             // AZUL: Para gastos fijos (transacciones neutras/necesarias)
-            int colorAzul = Color.parseColor("#0A84FF");
+            int colorAzul = Paleta.azul(holder.itemView.getContext());
             holder.txtTipoCompromiso.setTextColor(Color.parseColor("#8E8E93")); // Gris secundario
             holder.txtMontoCompromiso.setTextColor(colorAzul);
             holder.txtInicialIcono.setTextColor(colorAzul);

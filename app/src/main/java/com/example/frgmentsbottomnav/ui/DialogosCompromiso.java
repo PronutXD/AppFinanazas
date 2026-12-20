@@ -47,8 +47,8 @@ public final class DialogosCompromiso {
         LinearLayout.LayoutParams pt = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         pt.topMargin = DialogosPago.dp(ctx, 12);
-        MaterialButton bFijo = DialogosPago.botonBorde(ctx, GASTO_FIJO, Color.WHITE);
-        MaterialButton bSusc = DialogosPago.botonBorde(ctx, SUSCRIPCION, Color.WHITE);
+        MaterialButton bFijo = DialogosPago.botonBorde(ctx, GASTO_FIJO, Paleta.texto(ctx));
+        MaterialButton bSusc = DialogosPago.botonBorde(ctx, SUSCRIPCION, Paleta.texto(ctx));
         filaTipo.addView(bFijo, DialogosPago.mitad(ctx, false));
         filaTipo.addView(bSusc, DialogosPago.mitad(ctx, true));
         c.addView(filaTipo, pt);
@@ -63,13 +63,13 @@ public final class DialogosCompromiso {
         LinearLayout.LayoutParams pf = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         pf.topMargin = DialogosPago.dp(ctx, 20);
-        MaterialButton cancelar = DialogosPago.botonBorde(ctx, "Cancelar", Color.parseColor("#D1D1D6"));
+        MaterialButton cancelar = DialogosPago.botonBorde(ctx, "Cancelar", Paleta.textoSuave(ctx));
         MaterialButton guardar = DialogosPago.botonLleno(ctx, "Guardar", Color.parseColor("#961919"));
         fila.addView(cancelar, DialogosPago.mitad(ctx, false));
         fila.addView(guardar, DialogosPago.mitad(ctx, true));
         c.addView(fila, pf);
 
-        MaterialButton eliminar = DialogosPago.botonBorde(ctx, "Eliminar", Color.parseColor("#FF6961"));
+        MaterialButton eliminar = DialogosPago.botonBorde(ctx, "Eliminar", Paleta.rojoSuave(ctx));
         LinearLayout.LayoutParams pe = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         pe.topMargin = DialogosPago.dp(ctx, 8);

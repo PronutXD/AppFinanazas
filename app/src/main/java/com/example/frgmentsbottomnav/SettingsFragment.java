@@ -1,5 +1,6 @@
 package com.example.frgmentsbottomnav;
 
+import com.example.frgmentsbottomnav.ui.Paleta;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
@@ -209,7 +210,7 @@ public class SettingsFragment extends Fragment {
 
             TextView encabezado = new TextView(getContext());
             encabezado.setText(mayuscula(nombreMes.format(inicio)) + " · pagaste " + TextosDeuda.dinero(totalMes));
-            encabezado.setTextColor(Color.WHITE);
+            encabezado.setTextColor(Paleta.texto(requireContext()));
             encabezado.setTextSize(16);
             encabezado.setTypeface(null, android.graphics.Typeface.BOLD);
             encabezado.setPadding((int) (16 * dp), (int) (20 * dp), (int) (16 * dp), (int) (4 * dp));
@@ -268,13 +269,13 @@ public class SettingsFragment extends Fragment {
 
         TextView tvIzq = new TextView(getContext());
         tvIzq.setText(izquierda);
-        tvIzq.setTextColor(Color.parseColor("#F2F2F7"));
+        tvIzq.setTextColor(Paleta.texto(requireContext()));
         tvIzq.setTextSize(15);
         fila.addView(tvIzq, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView tvMonto = new TextView(getContext());
         tvMonto.setText(monto);
-        tvMonto.setTextColor(Color.parseColor("#F2F2F7"));
+        tvMonto.setTextColor(Paleta.texto(requireContext()));
         tvMonto.setTextSize(15);
         tvMonto.setTypeface(null, android.graphics.Typeface.BOLD);
         fila.addView(tvMonto);
@@ -680,6 +681,8 @@ public class SettingsFragment extends Fragment {
                 DialogosPago.mostrar(getContext(), "Registrar pago", sugerido, System.currentTimeMillis(),
                         "Registrar", (monto, fecha) -> {
                             Pago nuevo = new Pago(deuda.getId(), monto, fecha);
+                            com.example.frgmentsbottomnav.notif.AvisosInmediatos.alRegistrarPago(
+                                    requireContext(), deuda, pagosDe(deuda.getId()), nuevo);
                             listaPagos.add(nuevo);
                             repositorio().insertarPago(nuevo);
                             refrescarTodo();
