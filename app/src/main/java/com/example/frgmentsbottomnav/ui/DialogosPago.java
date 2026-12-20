@@ -30,12 +30,12 @@ public final class DialogosPago {
 
     private DialogosPago() {}
 
-    static int dp(Context ctx, int v) {
+    public static int dp(Context ctx, int v) {
         return (int) (v * ctx.getResources().getDisplayMetrics().density);
     }
 
     /** Botón lleno (acción principal). */
-    static MaterialButton botonLleno(Context ctx, String texto, int color) {
+    public static MaterialButton botonLleno(Context ctx, String texto, int color) {
         MaterialButton b = new MaterialButton(ctx);
         b.setText(texto);
         b.setAllCaps(false);
@@ -45,7 +45,7 @@ public final class DialogosPago {
     }
 
     /** Botón con borde (acción secundaria). */
-    static MaterialButton botonBorde(Context ctx, String texto, int colorTexto) {
+    public static MaterialButton botonBorde(Context ctx, String texto, int colorTexto) {
         MaterialButton b = new MaterialButton(ctx, null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
         b.setText(texto);
@@ -56,7 +56,7 @@ public final class DialogosPago {
         return b;
     }
 
-    static LinearLayout.LayoutParams mitad(Context ctx, boolean ultimo) {
+    public static LinearLayout.LayoutParams mitad(Context ctx, boolean ultimo) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         if (!ultimo) p.setMarginEnd(dp(ctx, 8));
@@ -64,7 +64,7 @@ public final class DialogosPago {
     }
 
     /** Contenedor oscuro con título; el diálogo usa fondo transparente para mostrar las esquinas. */
-    static LinearLayout contenedor(Context ctx, String titulo) {
+    public static LinearLayout contenedor(Context ctx, String titulo) {
         LinearLayout c = new LinearLayout(ctx);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackgroundResource(R.drawable.bg_dialogo);
@@ -78,7 +78,7 @@ public final class DialogosPago {
         return c;
     }
 
-    static AlertDialog mostrarContenedor(Context ctx, LinearLayout contenido) {
+    public static AlertDialog mostrarContenedor(Context ctx, LinearLayout contenido) {
         AlertDialog d = new AlertDialog.Builder(ctx).setView(contenido).create();
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         d.show();
@@ -86,7 +86,7 @@ public final class DialogosPago {
     }
 
     /** Etiqueta pequeña + campo con borde dentro de un diálogo. */
-    static EditText agregarCampo(Context ctx, LinearLayout c, String etiqueta, String valor, int inputType) {
+    public static EditText agregarCampo(Context ctx, LinearLayout c, String etiqueta, String valor, int inputType) {
         TextView lbl = new TextView(ctx);
         lbl.setText(etiqueta);
         lbl.setTextColor(Color.parseColor("#8E8E93"));
@@ -105,7 +105,7 @@ public final class DialogosPago {
     }
 
     /** Nota pequeña en gris. */
-    static void agregarNota(Context ctx, LinearLayout c, String texto) {
+    public static void agregarNota(Context ctx, LinearLayout c, String texto) {
         TextView t = new TextView(ctx);
         t.setText(texto);
         t.setTextColor(Color.parseColor("#8E8E93"));

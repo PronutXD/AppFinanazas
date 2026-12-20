@@ -6,6 +6,10 @@
         android:icon="@drawable/baseline_person_24"
         android:title="Perfil"/>
     <item
+        android:id="@+id/ahorros"
+        android:icon="@drawable/baseline_savings_24"
+        android:title="Ahorros"/>
+    <item
         android:id="@+id/home"
         android:icon="@drawable/baseline_account_balance_24"
         android:title="Home"/>

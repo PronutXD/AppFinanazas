@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:tint="#000000"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Frasco de ahorro: tapa y cuerpo con una moneda recortada -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M7,3h10v2.2H7z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M8,6.2h8c1.1,0 2,0.9 2,2V19c0,1.1 -0.9,2 -2,2H8c-1.1,0 -2,-0.9 -2,-2V8.2c0,-1.1 0.9,-2 2,-2zM12,10.5a3.2,3.2 0,1 0,0.001 0z" />
+</vector>
