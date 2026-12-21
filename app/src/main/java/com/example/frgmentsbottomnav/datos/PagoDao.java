@@ -26,6 +26,12 @@ public interface PagoDao {
     @Insert
     long insertar(Pago pago);
 
+    @Query("DELETE FROM pagos")
+    void borrarTodos();
+
+    @Insert
+    void insertarTodos(List<Pago> pagos);
+
     @Update
     void actualizar(Pago pago);
 

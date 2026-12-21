@@ -23,6 +23,13 @@ public interface DeudaDao {
     @Insert
     long insertar(Deuda deuda);
 
+    @Query("DELETE FROM deudas")
+    void borrarTodas();
+
+    /** Para restaurar un respaldo: conserva los ids que traen las deudas. */
+    @Insert
+    void insertarTodas(List<Deuda> deudas);
+
     @Update
     void actualizar(Deuda deuda);
 

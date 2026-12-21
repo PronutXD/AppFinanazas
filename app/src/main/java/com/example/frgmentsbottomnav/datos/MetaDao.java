@@ -19,6 +19,12 @@ public interface MetaDao {
     @Insert
     long insertar(Meta meta);
 
+    @Query("DELETE FROM metas")
+    void borrarTodas();
+
+    @Insert
+    void insertarTodas(List<Meta> metas);
+
     @Update
     void actualizar(Meta meta);
 

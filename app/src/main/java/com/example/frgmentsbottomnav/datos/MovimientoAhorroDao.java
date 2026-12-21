@@ -23,6 +23,12 @@ public interface MovimientoAhorroDao {
     @Insert
     long insertar(MovimientoAhorro movimiento);
 
+    @Query("DELETE FROM movimientos_ahorro")
+    void borrarTodos();
+
+    @Insert
+    void insertarTodos(List<MovimientoAhorro> movimientos);
+
     @Update
     void actualizar(MovimientoAhorro movimiento);
 

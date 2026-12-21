@@ -11,6 +11,7 @@ import com.example.frgmentsbottomnav.Modelo.Meta;
 import com.example.frgmentsbottomnav.Modelo.MovimientoAhorro;
 import com.example.frgmentsbottomnav.Modelo.Pago;
 import com.example.frgmentsbottomnav.Modelo.PerfilConfig;
+import com.example.frgmentsbottomnav.util.Respaldo;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -181,6 +182,55 @@ public class Repositorio {
         ejecutar(() -> {
             perfil.setId(PerfilConfig.ID_UNICO);
             db.perfilDao().guardar(perfil);
+        });
+    }
+
+    // ---------------- respaldo ----------------
+
+    /** Copia de todos los datos tal como están ahora. */
+    public void exportarRespaldo(Resultado<Respaldo> destino) {
+        ejecutar(() -> entregar(destino, new Respaldo(
+                System.currentTimeMillis(),
+                db.perfilDao().obtener(),
+                db.compromisoDao().obtenerTodos(),
+                db.deudaDao().obtenerTodas(),
+                db.pagoDao().obtenerTodos(),
+                db.metaDao().obtenerTodas(),
+                db.movimientoAhorroDao().obtenerTodos())));
+    }
+
+    /**
+     * Reemplaza TODOS los datos por los del respaldo, en una sola transacción:
+     * si algo falla a la mitad, no cambia nada. Entrega true si salió bien.
+     */
+    public void restaurarRespaldo(Respaldo r, Resultado<Boolean> destino) {
+        ejecutor.execute(() -> {
+            boolean ok;
+            try {
+                db.runInTransaction(() -> {
+                    db.movimientoAhorroDao().borrarTodos();
+                    db.metaDao().borrarTodas();
+                    db.pagoDao().borrarTodos();
+                    db.deudaDao().borrarTodas();
+                    db.compromisoDao().borrarTodos();
+                    db.perfilDao().borrar();
+
+                    db.deudaDao().insertarTodas(r.deudas);
+                    db.pagoDao().insertarTodos(r.pagos);
+                    db.metaDao().insertarTodas(r.metas);
+                    db.movimientoAhorroDao().insertarTodos(r.movimientos);
+                    db.compromisoDao().insertarTodos(r.compromisos);
+                    if (r.perfil != null) {
+                        r.perfil.setId(PerfilConfig.ID_UNICO);
+                        db.perfilDao().guardar(r.perfil);
+                    }
+                });
+                ok = true;
+            } catch (Exception e) {
+                Log.e(TAG, "No se pudo restaurar el respaldo", e);
+                ok = false;
+            }
+            entregar(destino, ok);
         });
     }
 }

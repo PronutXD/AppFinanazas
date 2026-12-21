@@ -5,7 +5,10 @@ import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.view.Gravity;
@@ -28,15 +31,22 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.example.frgmentsbottomnav.datos.ArchivoRespaldo;
+import com.example.frgmentsbottomnav.datos.Repositorio;
 import com.example.frgmentsbottomnav.notif.AjustesAvisos;
 import com.example.frgmentsbottomnav.notif.Notificador;
 import com.example.frgmentsbottomnav.ui.DialogosPago;
 import com.example.frgmentsbottomnav.ui.Paleta;
 import com.example.frgmentsbottomnav.util.PlanAvisos;
 import com.example.frgmentsbottomnav.util.PrefsAvisos;
+import com.example.frgmentsbottomnav.util.Respaldo;
 import com.example.frgmentsbottomnav.util.TemaApp;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Pestaña Ajustes: tema y avisos (el respaldo con Drive viene después). */
 public class config extends Fragment {
@@ -63,6 +73,21 @@ public class config extends Fragment {
                 }
             });
 
+    // ---- respaldo ----
+    private static final ExecutorService ARCHIVOS = Executors.newSingleThreadExecutor();
+    private final Handler principal = new Handler(Looper.getMainLooper());
+    private TextView txtUltimoRespaldo;
+
+    private final ActivityResultLauncher<String> crearArchivo =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"), uri -> {
+                if (uri != null) guardarRespaldoEn(uri);
+            });
+
+    private final ActivityResultLauncher<String[]> abrirArchivo =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) leerRespaldoDe(uri);
+            });
+
     public config() {
     }
 
@@ -75,6 +100,7 @@ public class config extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         configurarTema(view);
+        configurarRespaldo(view);
         contenedor = view.findViewById(R.id.contenedorNotificaciones);
         prefs = AjustesAvisos.leer(requireContext());
         // Si el usuario quitó el permiso desde el sistema, el interruptor debe reflejarlo
@@ -99,6 +125,84 @@ public class config extends Fragment {
                 TemaApp.guardar(requireContext(), nuevo); // la pantalla se recrea con el tema nuevo
             }
         });
+    }
+
+    // -------------------------------------------------------------- respaldo
+
+    private void configurarRespaldo(View view) {
+        txtUltimoRespaldo = view.findViewById(R.id.txtUltimoRespaldo);
+        mostrarUltimoRespaldo();
+        view.findViewById(R.id.btnGuardarRespaldo).setOnClickListener(v -> crearArchivo.launch(
+                "finanzas-respaldo-" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".json"));
+        // Se acepta cualquier tipo: Drive y otros no siempre marcan el .json como application/json
+        view.findViewById(R.id.btnRestaurarRespaldo).setOnClickListener(v ->
+                abrirArchivo.launch(new String[]{"*/*"}));
+    }
+
+    private void mostrarUltimoRespaldo() {
+        if (txtUltimoRespaldo == null) return;
+        long ultimo = ArchivoRespaldo.ultimoRespaldo(requireContext());
+        txtUltimoRespaldo.setText(ultimo == 0L
+                ? "Todavía no has guardado ningún respaldo en este teléfono."
+                : "Último respaldo guardado: " + fechaHora(ultimo));
+    }
+
+    private static String fechaHora(long millis) {
+        return new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(new Date(millis));
+    }
+
+    private void avisar(android.content.Context app, String texto) {
+        principal.post(() -> Toast.makeText(app, texto, Toast.LENGTH_LONG).show());
+    }
+
+    private void guardarRespaldoEn(Uri uri) {
+        final android.content.Context app = requireContext().getApplicationContext();
+        Repositorio.obtener(app).exportarRespaldo(respaldo -> ARCHIVOS.execute(() -> {
+            try {
+                ArchivoRespaldo.escribir(app, uri, respaldo);
+                avisar(app, "Respaldo guardado");
+                principal.post(() -> {
+                    if (isAdded()) mostrarUltimoRespaldo();
+                });
+            } catch (Exception e) {
+                avisar(app, "No se pudo guardar el respaldo. Prueba en otra ubicación.");
+            }
+        }));
+    }
+
+    private void leerRespaldoDe(Uri uri) {
+        final android.content.Context app = requireContext().getApplicationContext();
+        ARCHIVOS.execute(() -> {
+            try {
+                Respaldo respaldo = ArchivoRespaldo.leer(app, uri);
+                principal.post(() -> {
+                    if (isAdded()) confirmarRestauracion(respaldo);
+                });
+            } catch (Respaldo.ArchivoInvalido e) {
+                avisar(app, e.getMessage());
+            } catch (Exception e) {
+                avisar(app, "No se pudo leer el archivo.");
+            }
+        });
+    }
+
+    private void confirmarRestauracion(Respaldo respaldo) {
+        android.content.Context ctx = requireContext();
+        String cuando = respaldo.creadoMillis > 0 ? fechaHora(respaldo.creadoMillis) : "fecha desconocida";
+        DialogosPago.confirmar(ctx, "¿Restaurar este respaldo?",
+                "Respaldo del " + cuando + ":\n" + respaldo.resumen()
+                        + "\n\nSe reemplazarán TODOS los datos que tienes ahora en la app y no se puede deshacer."
+                        + " Si quieres conservarlos, cancela y guarda un respaldo primero.",
+                "Restaurar", () -> Repositorio.obtener(ctx).restaurarRespaldo(respaldo, ok -> {
+                    if (!isAdded()) return;
+                    if (ok) {
+                        Toast.makeText(requireContext(), "Datos restaurados", Toast.LENGTH_LONG).show();
+                        requireActivity().recreate(); // vuelve a leer todo de la base
+                    } else {
+                        Toast.makeText(requireContext(),
+                                "No se pudo restaurar. Tus datos no cambiaron.", Toast.LENGTH_LONG).show();
+                    }
+                }));
     }
 
     // ------------------------------------------------------- notificaciones

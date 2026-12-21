@@ -14,6 +14,9 @@ public interface PerfilDao {
     @Query("SELECT * FROM perfil WHERE id = 1")
     PerfilConfig obtener();
 
+    @Query("DELETE FROM perfil")
+    void borrar();
+
     /** Crea la fila o la reemplaza si ya existe. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void guardar(PerfilConfig perfil);

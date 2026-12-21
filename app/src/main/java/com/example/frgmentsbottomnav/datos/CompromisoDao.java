@@ -23,6 +23,12 @@ public interface CompromisoDao {
     @Insert
     long insertar(Compromiso compromiso);
 
+    @Query("DELETE FROM compromisos")
+    void borrarTodos();
+
+    @Insert
+    void insertarTodos(List<Compromiso> compromisos);
+
     @Update
     void actualizar(Compromiso compromiso);
 
